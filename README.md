@@ -24,6 +24,14 @@
 4. ტრენერის როლი: `update profiles set role = 'trainer' where email = '...';`
 5. Google-ით შესვლა: Supabase → Authentication → Providers → Google.
 
+## Netlify-ზე გაშვება
+
+1. Netlify → Add new site → Import from GitHub → `tarielchu/LMS` (პარამეტრები `netlify.toml`-დან იკითხება).
+2. Site configuration → Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `NEXT_PUBLIC_SITE_URL` (Netlify-ის მისამართი), `NEXT_PUBLIC_TESTING_URL`.
+3. Supabase → Authentication → URL Configuration: Site URL = Netlify-ის მისამართი,
+   Redirect URLs-ში დაამატე `https://<საიტი>/auth/callback`.
+
 ## ტესტირების პლატფორმასთან კავშირი
 
 LMS და ტესტირების პლატფორმა ერთ Supabase პროექტში (`testing-platform`) არიან, ამიტომ კავშირი ბაზაშივე ხდება:
