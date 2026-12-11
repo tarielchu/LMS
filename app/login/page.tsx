@@ -19,7 +19,6 @@ export default async function Login({
             {error && <div className="notice bad">{error}</div>}
             <label htmlFor="email">ელ. ფოსტა</label>
             <input id="email" name="email" type="email" required autoComplete="email" />
-            {!register && <div style={{ textAlign: "end", marginTop: 6 }}><Link href="/login?mode=forgot" className="small">დაგავიწყდა პაროლი?</Link></div>}
             <div className="row" style={{ marginTop: 16 }}>
               <SubmitButton className="acc">ბმულის გაგზავნა</SubmitButton>
               <Link href="/login" className="small">უკან შესვლაზე</Link>
