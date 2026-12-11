@@ -57,3 +57,15 @@ export async function deleteCategory(fd: FormData) {
   const { error } = await supabase.from("categories").delete().eq("id", Number(fd.get("id")));
   back("/admin/categories", error ? (error.code === "23503" ? "ამ კატეგორიაში კურსებია. ჯერ კურსები გადაიტანე." : error.message) : null);
 }
+
+export async function createUser(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.rpc("admin_create_user", {
+    p_email: String(fd.get("email") ?? ""),
+    p_password: String(fd.get("password") ?? ""),
+    p_full_name: String(fd.get("full_name") ?? ""),
+    p_role: String(fd.get("role") ?? "learner"),
+  });
+  revalidatePath("/admin/users");
+  redirect(error ? `/admin/users?error=${encodeURIComponent(error.message)}` : `/admin/users?created=${encodeURIComponent(String(fd.get("email")))}`);
+}

@@ -2,15 +2,16 @@ import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { fmtDate } from "@/lib/format";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
-import { setRole } from "../actions";
+import { createUser, setRole } from "../actions";
+import SubmitButton from "@/components/SubmitButton";
 
 const ROLES = [["learner", "მსმენელი"], ["trainer", "ტრენერი"], ["admin", "ადმინისტრატორი"]] as const;
 const PAGE = 50;
 
 type U = { id: string; full_name: string; email: string | null; role: string; xp: number; created_at: string; enrollments: { count: number }[] };
 
-export default async function Users({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; page?: string; error?: string }> }) {
-  const { q = "", role = "", page = "1", error } = await searchParams;
+export default async function Users({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; page?: string; error?: string; created?: string }> }) {
+  const { q = "", role = "", page = "1", error, created } = await searchParams;
   const { supabase, profile } = await getMe();
   const p = Math.max(1, Number(page) || 1);
   let query = supabase
@@ -26,6 +27,20 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   const backUrl = qs(p);
 
   return (
+    <div style={{ display: "grid", gap: 24 }}>
+    <details className="pane" open={!!error && !users?.length ? true : undefined}>
+      <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 18 }}>+ ახალი მომხმარებლის დამატება</summary>
+      <form action={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: "0 14px", marginTop: 6 }}>
+        <div><label htmlFor="nu_name">სახელი და გვარი</label><input id="nu_name" name="full_name" required /></div>
+        <div><label htmlFor="nu_email">ელ. ფოსტა</label><input id="nu_email" name="email" type="email" required autoComplete="off" /></div>
+        <div><label htmlFor="nu_pw">პაროლი (მინ. 8)</label><input id="nu_pw" name="password" type="text" minLength={8} required autoComplete="new-password" /></div>
+        <div><label htmlFor="nu_role">როლი</label>
+          <select id="nu_role" name="role" defaultValue="learner">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        </div>
+        <div style={{ alignSelf: "end", marginTop: 12 }}><SubmitButton className="acc">შექმნა</SubmitButton></div>
+      </form>
+      <p className="small muted" style={{ marginBottom: 0 }}>ანგარიში მაშინვე აქტიურია, ელფოსტის დადასტურება არ სჭირდება. პაროლი თავად გადაეცი მომხმარებელს.</p>
+    </details>
     <div className="pane">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2 style={{ margin: 0 }}>მომხმარებლები <span className="muted small">({count ?? 0})</span></h2>
@@ -39,6 +54,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         </form>
       </div>
       {error && <div className="notice bad">{error}</div>}
+      {created && <div className="notice ok">ანგარიში შეიქმნა: {created}</div>}
       <div className="scroll" style={{ marginTop: 12 }}>
         <table>
           <thead><tr><th>სახელი</th><th>ელ. ფოსტა</th><th>როლი</th><th>XP</th><th>კურსი</th><th>რეგისტრაცია</th></tr></thead>
@@ -72,6 +88,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           {p < pages && <Link className="btn ghost sm" href={qs(p + 1)}>შემდეგი →</Link>}
         </div>
       )}
+    </div>
     </div>
   );
 }
