@@ -50,3 +50,23 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+export async function requestReset(formData: FormData) {
+  const supabase = await createClient();
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? (await headers()).get("origin") ?? "";
+  await supabase.auth.resetPasswordForEmail(String(formData.get("email")).trim(), {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+  // same answer whether or not the address exists
+  redirect(`/login?info=${encodeURIComponent("თუ ეს ელ. ფოსტა რეგისტრირებულია, პაროლის აღდგენის ბმული გამოგიგზავნეთ.")}`);
+}
+
+export async function updatePassword(formData: FormData) {
+  const supabase = await createClient();
+  const password = String(formData.get("password"));
+  if (password.length < 8) redirect(`/reset-password?error=${encodeURIComponent("პაროლი მინიმუმ 8 სიმბოლო უნდა იყოს")}`);
+  if (password !== String(formData.get("password2"))) redirect(`/reset-password?error=${encodeURIComponent("პაროლები არ ემთხვევა")}`);
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect(`/reset-password?error=${encodeURIComponent(error.message)}`);
+  redirect("/profile");
+}

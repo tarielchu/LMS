@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signIn, signUp, signInWithGoogle } from "./actions";
+import { signIn, signUp, signInWithGoogle, requestReset } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 
 export default async function Login({
@@ -9,6 +9,25 @@ export default async function Login({
 }) {
   const { mode, error, info, next = "/" } = await searchParams;
   const register = mode === "register";
+  if (mode === "forgot")
+    return (
+      <section className="band">
+        <div className="wrap" style={{ maxWidth: 460, paddingBlock: 20 }}>
+          <form className="pane" action={requestReset}>
+            <h1 style={{ fontSize: 30 }}>პაროლის აღდგენა</h1>
+            <p className="muted small">ჩაწერე ელ. ფოსტა და გამოგიგზავნით ბმულს ახალი პაროლის დასაყენებლად.</p>
+            {error && <div className="notice bad">{error}</div>}
+            <label htmlFor="email">ელ. ფოსტა</label>
+            <input id="email" name="email" type="email" required autoComplete="email" />
+            {!register && <div style={{ textAlign: "end", marginTop: 6 }}><Link href="/login?mode=forgot" className="small">დაგავიწყდა პაროლი?</Link></div>}
+            <div className="row" style={{ marginTop: 16 }}>
+              <SubmitButton className="acc">ბმულის გაგზავნა</SubmitButton>
+              <Link href="/login" className="small">უკან შესვლაზე</Link>
+            </div>
+          </form>
+        </div>
+      </section>
+    );
   return (
     <section className="band">
       <div className="wrap" style={{ maxWidth: 460, paddingBlock: 20 }}>
@@ -38,6 +57,7 @@ export default async function Login({
               minLength={8}
               autoComplete={register ? "new-password" : "current-password"}
             />
+            {!register && <div style={{ textAlign: "end", marginTop: 6 }}><Link href="/login?mode=forgot" className="small">დაგავიწყდა პაროლი?</Link></div>}
             <div className="row" style={{ marginTop: 16 }}>
               <SubmitButton className="acc">
                 {register ? "ანგარიშის შექმნა" : "შესვლა"}
