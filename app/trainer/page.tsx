@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
@@ -55,10 +56,10 @@ export default async function Trainer() {
               </div>
               <div style={{ width: 90 }}>
                 <label htmlFor="cover_color">ფერი</label>
-                <input id="cover_color" name="cover_color" type="color" defaultValue="#1565c0" style={{ padding: 4 }} />
+                <input id="cover_color" name="cover_color" type="color" defaultValue="#0c69b7" style={{ padding: 4 }} />
               </div>
             </div>
-            <button className="acc" style={{ marginTop: 16 }}>შექმნა</button>
+            <SubmitButton className="acc" style={{ marginTop: 16 }}>შექმნა</SubmitButton>
           </form>
         </div>
       </div>

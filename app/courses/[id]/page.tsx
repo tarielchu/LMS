@@ -3,17 +3,19 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { KIND_LABEL, fmtDate, fmtSize } from "@/lib/format";
 import { enroll } from "./actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user } = await getMe();
   const { data: course } = await supabase
     .from("courses")
-    .select("id, title, description, hours, level, source, profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
+    .select("id, title, description, hours, level, source, cover_color, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
     .single<{
-      id: string; title: string; description: string; hours: number; level: string; source: string;
+      id: string; title: string; description: string; hours: number; level: string; source: string; cover_color: string;
+      categories: { name: string } | null;
       profiles: { full_name: string } | null;
       lessons: { id: string; position: number; title: string; kind: string; duration_min: number }[];
     }>();
@@ -45,26 +47,51 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const pct = Math.round((100 * done.size) / (course.lessons.length || 1));
   const next = course.lessons.find((l) => !done.has(l.id)) ?? course.lessons[0];
 
+  const minutes = course.lessons.reduce((a, l) => a + l.duration_min, 0);
+
   return (
-    <section className="band">
+    <>
+    <section className="banner" style={{ background: `linear-gradient(120deg, ${course.cover_color}, var(--navy) 75%)` }}>
       <div className="wrap">
-        <Link href="/" className="small muted">← კატალოგი</Link>
-        <h1 style={{ marginTop: 10 }}>{course.title}</h1>
-        <div className="meta" style={{ marginBottom: 20 }}>
-          <span>ტრენერი: {course.profiles?.full_name}</span>
+        <Link href="/" className="small">← კატალოგი</Link>
+        {course.categories && <div style={{ marginTop: 14 }}><span className="tag" style={{ background: "#ffffff22", color: "#fff" }}>{course.categories.name}</span></div>}
+        <h1 style={{ marginTop: 10, maxWidth: "24ch" }}>{course.title}</h1>
+        <div className="meta">
+          {course.profiles?.full_name && <span>ტრენერი: {course.profiles.full_name}</span>}
+          <span>{course.lessons.length} გაკვეთილი</span>
           <span>{course.hours} საათი</span>
           <span>{course.level}</span>
-          {course.source === "erp" && <span className="tag">სინქრონიზებულია ERP-დან</span>}
+          {course.source === "erp" && <span>სინქრონიზებულია ERP-დან</span>}
         </div>
+        {enrolled && (
+          <div style={{ maxWidth: 420, marginTop: 16 }}>
+            <div className="pb a" style={{ background: "#ffffff26", height: 10 }}><i style={{ width: `${pct}%` }} /></div>
+            <span className="small">{pct}% გავლილია · {done.size}/{course.lessons.length}</span>
+          </div>
+        )}
+      </div>
+    </section>
+    <section className="band">
+      <div className="wrap">
         <div className="two">
           <div className="pane">
-            <p style={{ whiteSpace: "pre-wrap" }}>{course.description}</p>
+            <h2>კურსის შესახებ</h2>
+            <p style={{ whiteSpace: "pre-wrap" }}>{course.description || "აღწერა ჯერ არ არის."}</p>
+            <div className="stats" style={{ margin: "18px 0" }}>
+              <div className="stat"><b>{course.lessons.length}</b><span>გაკვეთილი</span></div>
+              <div className="stat"><b>{minutes}</b><span>წუთი ჯამში</span></div>
+              <div className="stat"><b>{course.lessons.filter((l) => l.kind === "quiz" || l.kind === "exam").length}</b><span>ქვიზი / გამოცდა</span></div>
+            </div>
             {enrolled ? (
               next && <Link className="btn acc" href={`/courses/${id}/lessons/${next.id}`}>{done.size ? "გაგრძელება" : "დაწყება"}</Link>
             ) : (
-              <form action={enroll.bind(null, id)}>
-                <button className="acc">კურსზე ჩარიცხვა</button>
-              </form>
+              user ? (
+                <form action={enroll.bind(null, id)}>
+                  <SubmitButton className="acc">კურსზე ჩარიცხვა</SubmitButton>
+                </form>
+              ) : (
+                <Link className="btn acc" href={`/login?next=/courses/${id}`}>შედი და ჩაირიცხე</Link>
+              )
             )}
             {cert && (
               <div className="notice">
@@ -76,7 +103,6 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           <aside style={{ display: "grid", gap: 18 }}>
             <div className="pane">
               <h3>პროგრამა</h3>
-              <div className="pb" style={{ margin: "10px 0 12px" }}><i style={{ width: `${pct}%` }} /></div>
               <ul className="lessons">
                 {course.lessons.map((l, i) => (
                   <li key={l.id}>
@@ -112,5 +138,6 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         </div>
       </div>
     </section>
+    </>
   );
 }

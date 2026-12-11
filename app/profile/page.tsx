@@ -21,7 +21,7 @@ export default async function Profile() {
   const into = profile.xp % XP_PER_LEVEL;
   const perfect = prog?.some((p) => p.score_pct === 100);
   const badges = [
-    ["პირველი ნაბიჯი", "პირველი გაკვეთილი", (prog?.length ?? 0) > 0, "#1565c0"],
+    ["პირველი ნაბიჯი", "პირველი გაკვეთილი", (prog?.length ?? 0) > 0, "#0c69b7"],
     ["ფინიშერი", "პირველი კურსი დასრულდა", finished.length > 0, "#ff5a2e"],
     ["ქვიზის ოსტატი", "ქვიზი 100%-ით", !!perfect, "#6b4fd8"],
     ["კვირის სერია", "7 დღე ზედიზედ", profile.streak_days >= 7, "#0e8f7e"],
@@ -36,7 +36,7 @@ export default async function Profile() {
           <div className="av" style={{ width: 88, height: 88, fontSize: 34 }}>{(profile.full_name || "?").slice(0, 1)}</div>
           <div style={{ flex: 1 }}>
             <h1 style={{ margin: 0 }}>{profile.full_name}</h1>
-            <div style={{ color: "#c9d6f2" }}>{profile.role === "learner" ? "მსმენელი" : "ტრენერი"} · {profile.email}</div>
+            <div style={{ color: "#c9d6f2" }}>{({ learner: "მსმენელი", trainer: "ტრენერი", admin: "ადმინისტრატორი" } as Record<string, string>)[profile.role]} · {profile.email}</div>
             <div style={{ maxWidth: 420 }}>
               <div className="pb a" style={{ background: "#ffffff26", height: 12, margin: "8px 0 4px" }}><i style={{ width: `${(100 * into) / XP_PER_LEVEL}%` }} /></div>
               <span className="small" style={{ color: "#c9d6f2" }}>დონე {level(profile.xp)} · შემდეგ დონემდე {XP_PER_LEVEL - into} XP</span>

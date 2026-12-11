@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
         <div className="row" style={{ justifyContent: "space-between", marginTop: 10 }}>
           <h1 style={{ margin: 0 }}>{course.title}</h1>
           <form action={togglePublish.bind(null, id, !course.published)}>
-            <button className={course.published ? "ghost" : "acc"}>{course.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}</button>
+            <SubmitButton className={course.published ? "ghost" : "acc"}>{course.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}</SubmitButton>
           </form>
         </div>
         <div className="two" style={{ marginTop: 20 }}>
@@ -45,7 +46,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
                 <div key={l.id} style={{ borderTop: "1px solid var(--line)", padding: "12px 0" }}>
                   <div className="row" style={{ justifyContent: "space-between" }}>
                     <span><b>{i + 1}. {l.title}</b> <span className="small muted">{KIND_LABEL[l.kind]}{l.kind === "quiz" && ` · ${l.quiz_questions.length} კითხვა`}</span></span>
-                    <form action={deleteLesson.bind(null, id, l.id)}><button className="ghost small">წაშლა</button></form>
+                    <form action={deleteLesson.bind(null, id, l.id)}><SubmitButton className="sm danger" confirm="წავშალო გაკვეთილი?">წაშლა</SubmitButton></form>
                   </div>
                   {l.kind === "quiz" && (
                     <details style={{ marginTop: 8 }}>
@@ -54,7 +55,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
                         <label>კითხვა</label><input name="prompt" required />
                         <label>პასუხები (თითო ხაზზე)</label><textarea name="options" rows={3} required />
                         <label>სწორი პასუხის ნომერი</label><input name="correct" type="number" min={1} defaultValue={1} />
-                        <button style={{ marginTop: 10 }}>დამატება</button>
+                        <SubmitButton style={{ marginTop: 10 }}>დამატება</SubmitButton>
                       </form>
                     </details>
                   )}
@@ -73,7 +74,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
                     <div style={{ flex: 1 }}><label>გამსვლელი %</label><input name="pass_pct" type="number" defaultValue={70} /></div>
                   </div>
                   <label>გამოცდის სესიის ID (მხოლოდ გამოცდისთვის)</label><input name="exam_session_id" />
-                  <button className="acc" style={{ marginTop: 12 }}>დამატება</button>
+                  <SubmitButton className="acc" style={{ marginTop: 12 }}>დამატება</SubmitButton>
                 </form>
               </details>
             </div>
@@ -109,7 +110,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
             <form action={uploadMaterials.bind(null, id)}>
               <label htmlFor="files">ფაილების ატვირთვა (PDF, PPTX, DOCX, XLSX)</label>
               <input id="files" name="files" type="file" multiple />
-              <button style={{ marginTop: 12 }}>ატვირთვა</button>
+              <SubmitButton style={{ marginTop: 12 }}>ატვირთვა</SubmitButton>
             </form>
           </div>
         </div>

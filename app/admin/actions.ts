@@ -1,0 +1,59 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getMe } from "@/lib/supabase/server";
+
+async function admin() {
+  const me = await getMe();
+  if (me.profile?.role !== "admin") redirect("/");
+  return me;
+}
+const back = (path: string, err?: string | null) => {
+  revalidatePath(path);
+  redirect(err ? `${path}?error=${encodeURIComponent(err)}` : path);
+};
+
+export async function setRole(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.rpc("admin_set_role", { p_user: String(fd.get("user")), p_role: String(fd.get("role")) });
+  back(String(fd.get("back") || "/admin/users"), error?.message);
+}
+
+export async function setPublished(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.from("courses").update({ published: fd.get("published") === "1" }).eq("id", String(fd.get("course")));
+  back("/admin/courses", error?.message);
+}
+
+export async function setTrainer(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.from("courses").update({ trainer_id: String(fd.get("trainer")) }).eq("id", String(fd.get("course")));
+  back("/admin/courses", error?.message);
+}
+
+export async function deleteCourse(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.from("courses").delete().eq("id", String(fd.get("course")));
+  back("/admin/courses", error?.message);
+}
+
+export async function addCategory(fd: FormData) {
+  const { supabase } = await admin();
+  const name = String(fd.get("name") ?? "").trim();
+  if (!name) back("/admin/categories", "სახელი ცარიელია");
+  const { error } = await supabase.from("categories").insert({ name });
+  back("/admin/categories", error ? (error.code === "23505" ? "ასეთი კატეგორია უკვე არსებობს" : error.message) : null);
+}
+
+export async function renameCategory(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.from("categories").update({ name: String(fd.get("name")).trim() }).eq("id", Number(fd.get("id")));
+  back("/admin/categories", error?.message);
+}
+
+export async function deleteCategory(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.from("categories").delete().eq("id", Number(fd.get("id")));
+  back("/admin/categories", error ? (error.code === "23503" ? "ამ კატეგორიაში კურსებია. ჯერ კურსები გადაიტანე." : error.message) : null);
+}
