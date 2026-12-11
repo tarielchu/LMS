@@ -9,7 +9,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const { supabase, user } = await getMe();
   const { data: course } = await supabase
     .from("courses")
-    .select("id, title, description, hours, level, source, profiles(full_name), lessons(id, position, title, kind, duration_min)")
+    .select("id, title, description, hours, level, source, profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
     .single<{

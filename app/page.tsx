@@ -23,7 +23,7 @@ export default async function Catalog({
 
   let query = supabase
     .from("courses")
-    .select("id, title, hours, level, cover_color, source, categories(name), profiles(full_name), lessons(id)")
+    .select("id, title, hours, level, cover_color, source, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id)")
     .eq("published", true)
     .order("created_at", { ascending: false });
   if (q) query = query.ilike("title", `%${q}%`);
