@@ -11,14 +11,14 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const { supabase, user, profile } = await getMe();
   const { data: course } = await supabase
     .from("courses")
-    .select("id, title, description, hours, level, source, cover_color, trainer_id, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
+    .select("id, title, description, hours, level, source, cover_color, trainer_id, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min, is_preview)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
     .single<{
       id: string; title: string; description: string; hours: number; level: string; source: string; cover_color: string; trainer_id: string | null;
       categories: { name: string } | null;
       profiles: { full_name: string } | null;
-      lessons: { id: string; position: number; title: string; kind: string; duration_min: number }[];
+      lessons: { id: string; position: number; title: string; kind: string; duration_min: number; is_preview: boolean }[];
     }>();
   if (!course) notFound();
 
@@ -59,7 +59,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         {course.categories && <div style={{ marginTop: 14 }}><span className="tag" style={{ background: "#ffffff22", color: "#fff" }}>{course.categories.name}</span></div>}
         <h1 style={{ marginTop: 10, maxWidth: "24ch" }}>{course.title}</h1>
         <div className="meta">
-          {course.profiles?.full_name && <span>ტრენერი: {course.profiles.full_name}</span>}
+          {course.profiles?.full_name && <span>ტრენერი: {course.trainer_id ? <Link href={`/trainers/${course.trainer_id}`}>{course.profiles.full_name}</Link> : course.profiles.full_name}</span>}
           <span>{course.lessons.length} გაკვეთილი</span>
           <span>{course.hours} საათი</span>
           <span>{course.level}</span>
@@ -108,10 +108,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
               <ul className="lessons">
                 {course.lessons.map((l, i) => (
                   <li key={l.id}>
-                    <Link href={enrolled ? `/courses/${id}/lessons/${l.id}` : `/courses/${id}`}>
+                    <Link href={enrolled || (l.is_preview && l.kind !== "quiz" && l.kind !== "exam") ? `/courses/${id}/lessons/${l.id}` : `/courses/${id}`}>
                       <span className={`dot ${done.has(l.id) ? "d" : ""}`}>{done.has(l.id) ? "✓" : i + 1}</span>
                       <span>
-                        {l.title}
+                        {l.title}{!enrolled && l.is_preview && l.kind !== "quiz" && l.kind !== "exam" && <span className="tag" style={{ marginInlineStart: 6 }}>უფასო პრევიუ</span>}
                         <br />
                         <span className="small muted">{KIND_LABEL[l.kind]} · {l.duration_min} წთ</span>
                       </span>

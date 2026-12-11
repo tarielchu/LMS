@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { completeLesson, submitQuiz, startExam } from "../../actions";
+import VideoPlayer from "./VideoPlayer";
 
-type Lesson = { id: string; title: string; kind: string; body: string; video_url: string | null; pass_pct: number };
+type Lesson = { id: string; title: string; kind: string; body: string; video_url: string | null; pass_pct: number; quiz_role?: string | null };
 type Q = { id: string; prompt: string; options: string[] };
 
 // YouTube / Vimeo links become embeds; anything else plays in a <video> tag.
@@ -17,8 +18,8 @@ function embedUrl(url: string) {
   return null;
 }
 
-export default function LessonView({ lesson, questions, done, nextHref }: {
-  lesson: Lesson; questions: Q[]; done: boolean; nextHref: string;
+export default function LessonView({ lesson, questions, done, nextHref, prevHref = null, preview = false }: {
+  lesson: Lesson; questions: Q[]; done: boolean; nextHref: string; prevHref?: string | null; preview?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -29,7 +30,7 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
 
   const report = (r: { error?: string; passed?: boolean; xp?: number; certificate?: string | null; score_pct?: number }) => {
     if (r.error) return setMsg({ text: r.error, bad: true });
-    if (r.passed === false) return setMsg({ text: `შედეგი ${r.score_pct}%. გამსვლელი ზღვარია ${lesson.pass_pct}%. სცადე თავიდან.`, bad: true });
+    if (r.passed === false) return setMsg({ text: `შედეგი ${r.score_pct}%. გამსვლელი ზღვარია ${lesson.pass_pct}%. გადახედე მასალას და სცადე თავიდან.`, bad: true });
     const parts = [r.score_pct != null ? `შედეგი ${r.score_pct}%` : "გაკვეთილი გავლილია", r.xp ? `+${r.xp} XP` : ""];
     if (r.certificate) parts.push(`კურსი დასრულდა! სერტიფიკატი ${r.certificate}`);
     setMsg({ text: parts.filter(Boolean).join(" · ") });
@@ -42,13 +43,14 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
     const emb = lesson.video_url ? embedUrl(lesson.video_url) : null;
     return (
       <div>
+        {!emb && lesson.video_url ? <VideoPlayer src={lesson.video_url} lessonId={lesson.id} onEnded={() => { if (!done && !preview) finish(); }} /> :
         <div className="player">
           {emb ? <iframe src={emb} allow="fullscreen; picture-in-picture" title={lesson.title} />
-            : lesson.video_url ? <video src={lesson.video_url} controls onEnded={() => !done && finish()} />
-            : <p style={{ color: "#fff", padding: 20 }}>ვიდეო ჯერ არ არის ატვირთული.</p>}
-        </div>
+            : null}
+          {!emb && !lesson.video_url && <p style={{ color: "#fff", padding: 20 }}>ვიდეო ჯერ არ არის ატვირთული.</p>}
+        </div>}
         {lesson.body && <p style={{ whiteSpace: "pre-wrap" }}>{lesson.body}</p>}
-        <Footer done={done} pending={pending} onDone={finish} label="ვიდეო ვნახე" msg={msg} nextHref={nextHref} />
+        <Footer done={done} pending={pending} onDone={finish} label="ვიდეო ვნახე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} />
       </div>
     );
   }
@@ -57,7 +59,7 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
     return (
       <div>
         <article className="pane" style={{ whiteSpace: "pre-wrap", maxWidth: "75ch" }}>{lesson.body}</article>
-        <Footer done={done} pending={pending} onDone={finish} label="წავიკითხე" msg={msg} nextHref={nextHref} />
+        <Footer done={done} pending={pending} onDone={finish} label="წავიკითხე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} />
       </div>
     );
   }
@@ -87,7 +89,11 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
   const ready = answers.every((a) => a >= 0);
   return (
     <div className="pane">
-      <p className="muted small">გამსვლელი ზღვარი {lesson.pass_pct}%.</p>
+      <p className="muted small">
+        {lesson.quiz_role === "pre" ? "საწყისი ტესტი: ზომავს შენს ცოდნას კურსის დაწყებამდე. შედეგი არ მოქმედებს გავლაზე, უბრალოდ უპასუხე როგორც იცი."
+          : `${questions.length} კითხვა · გამსვლელი ზღვარი ${lesson.pass_pct}%.`}
+      </p>
+      <div className="pb" style={{ marginBottom: 8 }}><i style={{ width: `${(100 * answers.filter((a) => a >= 0).length) / (questions.length || 1)}%` }} /></div>
       {questions.map((q, k) => (
         <div key={q.id} style={{ margin: "18px 0" }}>
           <b>{k + 1}. {q.prompt}</b>
@@ -112,16 +118,17 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
   );
 }
 
-function Footer({ done, pending, onDone, label, msg, nextHref }: {
+function Footer({ done, pending, onDone, label, msg, nextHref, prevHref, preview }: {
   done: boolean; pending: boolean; onDone: () => void; label: string;
-  msg: { text: string; bad?: boolean } | null; nextHref: string;
+  msg: { text: string; bad?: boolean } | null; nextHref: string; prevHref: string | null; preview: boolean;
 }) {
   return (
     <div style={{ marginTop: 16 }}>
       <div className="row">
-        {!done && <button className="acc" disabled={pending} onClick={onDone}>{label}</button>}
-        {done && <span className="tag">გავლილია</span>}
-        <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>
+        {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
+        {!done && !preview && <button className="acc" disabled={pending} onClick={onDone}>{pending && <span className="spin" aria-hidden />}{label} ✓</button>}
+        {done && <span className="tag">✓ გავლილია</span>}
+        {!preview && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
       </div>
       {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
     </div>

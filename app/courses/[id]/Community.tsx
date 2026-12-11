@@ -58,7 +58,7 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
   );
 
   return (
-    <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
+    <div id="discussion" style={{ display: "grid", gap: 24, marginTop: 24 }}>
       {news && news.length > 0 && (
         <div className="pane" style={{ borderInlineStart: "4px solid var(--blue)" }}>
           <h2>📣 განცხადებები</h2>
