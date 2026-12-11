@@ -4,17 +4,18 @@ import { getMe } from "@/lib/supabase/server";
 import { KIND_LABEL, fmtDate, fmtSize } from "@/lib/format";
 import { enroll } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
+import Community from "./Community";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user } = await getMe();
+  const { supabase, user, profile } = await getMe();
   const { data: course } = await supabase
     .from("courses")
-    .select("id, title, description, hours, level, source, cover_color, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
+    .select("id, title, description, hours, level, source, cover_color, trainer_id, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id, position, title, kind, duration_min)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
     .single<{
-      id: string; title: string; description: string; hours: number; level: string; source: string; cover_color: string;
+      id: string; title: string; description: string; hours: number; level: string; source: string; cover_color: string; trainer_id: string | null;
       categories: { name: string } | null;
       profiles: { full_name: string } | null;
       lessons: { id: string; position: number; title: string; kind: string; duration_min: number }[];
@@ -47,6 +48,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const pct = Math.round((100 * done.size) / (course.lessons.length || 1));
   const next = course.lessons.find((l) => !done.has(l.id)) ?? course.lessons[0];
 
+  const isStaff = !!profile && (profile.role === "admin" || course.trainer_id === profile.id);
   const minutes = course.lessons.reduce((a, l) => a + l.duration_min, 0);
 
   return (
@@ -136,6 +138,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             )}
           </aside>
         </div>
+        <Community supabase={supabase} courseId={id} userId={user?.id ?? null} canTalk={enrolled || isStaff} isStaff={isStaff} />
       </div>
     </section>
     </>

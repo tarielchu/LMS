@@ -79,7 +79,7 @@ export default async function EditCourse({ params }: { params: Promise<{ id: str
               </details>
             </div>
             <div className="pane">
-              <h2>მსმენელები</h2>
+              <div className="row" style={{ justifyContent: "space-between" }}><h2 style={{ margin: 0 }}>მსმენელები</h2><a className="btn ghost sm" href={`/trainer/courses/${id}/export`} download>⬇ Excel</a></div>
               <div className="scroll">
                 <table>
                   <thead><tr><th>მსმენელი</th><th>პროგრესი</th><th>სტატუსი</th></tr></thead>

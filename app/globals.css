@@ -136,3 +136,32 @@ button.danger,.btn.danger{background:transparent;color:var(--bad);border:1.5px s
 td select{min-height:36px;padding:4px 8px;width:auto}
 .sk{background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:shim 1.2s infinite;border-radius:12px}
 @keyframes shim{to{background-position:-200% 0}}
+/* certificate */
+.cert{background:#fff;color:#141f3d;border-radius:6px;padding:14px;box-shadow:var(--shadow);aspect-ratio:1.414/1}
+.cert-in{height:100%;border:2px solid #0c69b7;outline:6px double #141f3d;outline-offset:-14px;padding:clamp(24px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.cert p{margin:4px 0;color:#56627e}
+.cert h2{color:#141f3d;margin-top:6px}
+.cert-top{display:flex;gap:12px;align-items:center;text-align:start;margin-bottom:14px}
+.cert-name{font-size:clamp(26px,4vw,40px);font-weight:800;color:#0c69b7;border-bottom:2px solid #dce2ee;padding:0 24px 6px;margin:6px 0}
+.cert-foot{display:flex;align-items:flex-end;justify-content:space-between;width:100%;margin-top:auto;padding-top:16px;gap:16px}
+.cert-foot .small{color:#56627e}
+.cert-qr{width:96px;height:96px;flex:none}.cert-qr svg{width:100%;height:100%}
+@media print{header.top,footer,.no-print,.netlify-badge{display:none!important}body{background:#fff}.band{padding:0}.cert{box-shadow:none;border-radius:0}@page{size:A4 landscape;margin:8mm}}
+@media(max-width:600px){.cert{aspect-ratio:auto}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stars{border:0;padding:0;margin:8px 0;display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+.stars legend{margin-bottom:4px;width:100%}
+.stars label{margin:0;cursor:pointer;position:relative}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars span[aria-hidden]{font-size:30px;line-height:1;color:var(--line);transition:transform .1s}
+.stars span.on{color:#f5a623}
+.stars input:focus-visible+span{outline:3px solid var(--acc);border-radius:4px}
+.stars label:hover span[aria-hidden]{transform:scale(1.15)}
+.thread{display:grid;gap:12px}
+.cmt{display:flex;gap:12px}
+.cmt .av{width:34px;height:34px;font-size:14px;cursor:default}
+.cmt .bubble{flex:1;background:var(--bg);border-radius:12px;padding:10px 14px}
+.cmt .replies{margin-top:10px;display:grid;gap:10px}
+.role-badge{font-size:12px;font-weight:700;color:var(--blue);margin-inline-start:6px}
+.linkbtn{background:none;color:var(--blue);min-height:0;padding:0;font-weight:600;font-size:14px}
+textarea{resize:vertical}

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { KIND_LABEL } from "@/lib/format";
 import LessonView from "./LessonView";
+import Notes from "./Notes";
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
   const { id, lessonId } = await params;
@@ -15,11 +16,12 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (!lesson || !lessons) notFound();
   if (!enr) return <section className="band"><div className="wrap"><p>ჯერ ჩაირიცხე კურსზე. <Link href={`/courses/${id}`}>კურსის გვერდი</Link></p></div></section>;
 
-  const [{ data: questions }, { data: progress }] = await Promise.all([
+  const [{ data: questions }, { data: progress }, { data: note }] = await Promise.all([
     lesson.kind === "quiz"
       ? supabase.from("quiz_questions_public").select("id, prompt, options").eq("lesson_id", lessonId).order("position")
       : Promise.resolve({ data: [] as { id: string; prompt: string; options: string[] }[] }),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", user!.id).in("lesson_id", lessons.map((l) => l.id)),
+    supabase.from("lesson_notes").select("body").eq("user_id", user!.id).eq("lesson_id", lessonId).maybeSingle(),
   ]);
   const done = new Set(progress?.map((p) => p.lesson_id));
   const idx = lessons.findIndex((l) => l.id === lessonId);
@@ -38,7 +40,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
             nextHref={next ? `/courses/${id}/lessons/${next.id}` : `/courses/${id}`}
           />
         </div>
-        <aside className="pane">
+        <aside style={{ display: "grid", gap: 18 }}>
+          <div className="pane">
           <h3>პროგრამა</h3>
           <ul className="lessons">
             {lessons.map((l, i) => (
@@ -50,6 +53,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
               </li>
             ))}
           </ul>
+          </div>
+          <Notes lessonId={lessonId} initial={note?.body ?? ""} />
         </aside>
       </div>
     </section>

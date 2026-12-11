@@ -34,3 +34,42 @@ export async function startExam(lessonId: string) {
   if (error || !data) return { error: "გამოცდის კოდი ვერ შეიქმნა. სცადე მოგვიანებით." };
   return { code: data as string };
 }
+
+export async function postComment(courseId: string, fd: FormData) {
+  const { supabase, user } = await getMe();
+  if (!user) redirect(`/login?next=/courses/${courseId}`);
+  const body = String(fd.get("body") ?? "").trim();
+  if (body) {
+    await supabase.from("course_comments").insert({
+      course_id: courseId, user_id: user.id, body, parent_id: (fd.get("parent") as string) || null,
+    });
+  }
+  revalidatePath(`/courses/${courseId}`);
+}
+
+export async function deleteComment(courseId: string, commentId: string) {
+  const { supabase } = await getMe();
+  await supabase.from("course_comments").delete().eq("id", commentId);
+  revalidatePath(`/courses/${courseId}`);
+}
+
+export async function saveReview(courseId: string, fd: FormData) {
+  const { supabase, user } = await getMe();
+  if (!user) redirect(`/login?next=/courses/${courseId}`);
+  const rating = Number(fd.get("rating"));
+  const tr = Number(fd.get("trainer_rating"));
+  if (rating >= 1 && rating <= 5) {
+    await supabase.from("course_reviews").upsert({
+      course_id: courseId, user_id: user.id, rating, trainer_rating: tr >= 1 && tr <= 5 ? tr : null,
+      comment: String(fd.get("comment") ?? "").trim().slice(0, 2000),
+    });
+  }
+  revalidatePath(`/courses/${courseId}`);
+}
+
+export async function saveNote(lessonId: string, body: string) {
+  const { supabase, user } = await getMe();
+  if (!user) return { error: "შედი სისტემაში" };
+  const { error } = await supabase.from("lesson_notes").upsert({ user_id: user.id, lesson_id: lessonId, body: body.slice(0, 20000), updated_at: new Date().toISOString() });
+  return error ? { error: error.message } : { ok: true };
+}
