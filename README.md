@@ -47,3 +47,5 @@ LMS და ტესტირების პლატფორმა ერთ 
 
 - emofa.ge ERP-ის API: ტრენინგების და ჩარიცხვების სინქრონიზაცია (`courses.erp_training_id`, `profiles.erp_employee_id` უკვე არსებობს).
 - PDF სერტიფიკატი, ელ. ფოსტის შეხსენებები, ვებინარები.
+
+- https://emofa-lms.netlify.app
