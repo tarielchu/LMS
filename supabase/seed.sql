@@ -7,10 +7,10 @@ with c as (
   returning id
 ), l as (
   insert into public.lessons (course_id, position, title, kind, body, duration_min)
-  select id, 1, 'შესავალი: ბიუჯეტის ციკლი', 'reading',
+  select id, 1, 'შესავალი: ბიუჯეტის ციკლი', 'reading'::public.lesson_kind,
          'ბიუჯეტის ციკლი მოიცავს დაგეგმვას, დამტკიცებას, შესრულებას და ანგარიშგებას.', 8 from c
   union all
-  select id, 2, 'შემაჯამებელი ქვიზი', 'quiz', '', 5 from c
+  select id, 2, 'შემაჯამებელი ქვიზი', 'quiz'::public.lesson_kind, '', 5 from c
   returning id, position
 )
 insert into public.quiz_questions (lesson_id, position, prompt, options, correct_index)
