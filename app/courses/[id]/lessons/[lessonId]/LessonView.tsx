@@ -25,6 +25,7 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [answers, setAnswers] = useState<number[]>(() => questions.map(() => -1));
   const [correct, setCorrect] = useState<number[] | null>(null);
+  const [code, setCode] = useState<string | null>(null);
 
   const report = (r: { error?: string; passed?: boolean; xp?: number; certificate?: string | null; score_pct?: number }) => {
     if (r.error) return setMsg({ text: r.error, bad: true });
@@ -62,14 +63,20 @@ export default function LessonView({ lesson, questions, done, nextHref }: {
   }
 
   if (lesson.kind === "exam") {
+    const testingUrl = process.env.NEXT_PUBLIC_TESTING_URL;
     return (
       <div className="pane">
-        <p>ეს არის ოფიციალური გამოცდა. ის ტესტირების პლატფორმაზე გაიხსნება, შედეგი კი ავტომატურად დაბრუნდება შენს პროფილში.</p>
-        {done ? <p className="notice">გამოცდა ჩაბარებულია.</p> : (
+        <p>ეს არის ოფიციალური გამოცდა ტესტირების პლატფორმაზე. მიიღე პირადი კოდი, შედი პლატფორმაზე და შეიყვანე იგი. შედეგი ავტომატურად დაბრუნდება შენს პროფილში.</p>
+        {done ? <p className="notice">გამოცდა ჩაბარებულია.</p> : code ? (
+          <div className="notice">
+            შენი კოდი: <b style={{ fontSize: 22, letterSpacing: 1 }}>{code}</b>
+            {testingUrl && <div style={{ marginTop: 10 }}><a className="btn acc" href={testingUrl} target="_blank" rel="noreferrer">ტესტირების პლატფორმის გახსნა</a></div>}
+          </div>
+        ) : (
           <button className="acc" disabled={pending} onClick={() => start(async () => {
             const r = await startExam(lesson.id);
-            if ("url" in r && r.url) window.location.href = r.url; else setMsg({ text: r.error ?? "შეცდომა", bad: true });
-          })}>გამოცდის დაწყება</button>
+            if ("code" in r && r.code) setCode(r.code); else setMsg({ text: r.error ?? "შეცდომა", bad: true });
+          })}>გამოცდის კოდის მიღება</button>
         )}
         {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
       </div>

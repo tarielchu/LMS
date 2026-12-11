@@ -133,15 +133,6 @@ create table public.exam_results (
   received_at timestamptz not null default now()
 );
 
--- Which testing-platform participant belongs to which LMS learner and lesson
-create table public.exam_links (
-  participant_id uuid primary key,         -- testing-platform participants.id
-  user_id uuid not null references public.profiles on delete cascade,
-  lesson_id uuid not null references public.lessons on delete cascade,
-  code text not null,
-  created_at timestamptz not null default now()
-);
-
 -- Progress logic ---------------------------------------------------------
 -- Shared bookkeeping after a lesson is completed: XP, streak, course completion, certificate.
 create or replace function public._after_progress(uid uuid, l public.lessons)
@@ -241,7 +232,7 @@ create view public.leaderboard with (security_invoker = false) as
 revoke select on public.leaderboard from anon;
 
 -- Certificate verification (public)
-create or replace function public.verify_certificate(p_code text)
+create or replace function public.lms_verify_certificate(p_code text)
 returns table (full_name text, course_title text, hours numeric, issued_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select p.full_name, c.title, c.hours, ce.issued_at
@@ -261,7 +252,6 @@ alter table public.lesson_progress enable row level security;
 alter table public.xp_events enable row level security;
 alter table public.certificates enable row level security;
 alter table public.exam_results enable row level security;
-alter table public.exam_links enable row level security; -- service role only
 
 create policy "own profile" on public.profiles for select using (id = auth.uid() or public.my_role() in ('trainer','admin'));
 create policy "update own name" on public.profiles for update using (id = auth.uid())
@@ -322,6 +312,11 @@ create policy "trainers upload materials" on storage.objects for insert to authe
   with check (bucket_id = 'materials' and public.my_role() in ('trainer','admin'));
 create policy "signed-in read materials" on storage.objects for select to authenticated
   using (bucket_id = 'materials');
+
+-- Profiles for accounts that existed before the LMS (e.g. testing-platform staff)
+insert into public.profiles (id, full_name, email)
+  select id, coalesce(raw_user_meta_data->>'full_name', ''), email from auth.users
+  on conflict (id) do nothing;
 
 -- Seed categories
 insert into public.categories (name) values

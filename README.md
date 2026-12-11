@@ -11,16 +11,14 @@
 |---|---|
 | `app/` | გვერდები: კატალოგი, კურსი, გაკვეთილი, პროფილი, ლიდერბორდი, ტრენერის სივრცე, `/verify/[code]` |
 | `supabase/migrations/` | ბაზის სქემა, RLS, XP/სერტიფიკატის ლოგიკა (`complete_lesson`, `submit_quiz`) |
-| `supabase/functions/exam-link` | ქმნის მონაწილეს ტესტირების პლატფორმაზე და აბრუნებს გამოცდის ბმულს |
-| `supabase/functions/exam-webhook` | იღებს გამოცდის შედეგს და ასრულებს გაკვეთილს LMS-ში |
+| `supabase/migrations/*_testing_integration.sql` | კავშირი ტესტირების პლატფორმასთან (იგივე ბაზა): `start_exam` და ტრიგერი `attempts`-ზე |
 | `supabase/seed.sql` | ერთი სანიმუშო კურსი |
 
 ქვიზის სწორი პასუხები ბრაუზერში არ ჩანს: შეფასება ხდება ბაზაში (`submit_quiz`), XP-ს და სერტიფიკატს მხოლოდ სერვერი წერს.
 
 ## გაშვება
 
-1. Supabase-ში შექმენი პროექტი, გაუშვი `supabase/migrations/*.sql` და `supabase/seed.sql`
-   (ან `supabase link` + `supabase db push`).
+1. მიგრაციები უკვე გაშვებულია `testing-platform` პროექტში. ახალ გარემოში: `supabase/migrations/*.sql` და `supabase/seed.sql`.
 2. `cp .env.example .env.local` და ჩაწერე პროექტის URL და publishable key.
 3. `npm install && npm run dev` → http://localhost:3000
 4. ტრენერის როლი: `update profiles set role = 'trainer' where email = '...';`
@@ -28,11 +26,14 @@
 
 ## ტესტირების პლატფორმასთან კავშირი
 
-1. Edge Function-ების secrets: `TESTING_SUPABASE_URL`, `TESTING_SERVICE_ROLE_KEY`, `TESTING_APP_URL`, `EXAM_WEBHOOK_SECRET`.
-2. `supabase functions deploy exam-link exam-webhook`
-3. ტესტირების პროექტში: Database Webhook ცხრილზე `attempts` (UPDATE) →
-   `https://<lms>.supabase.co/functions/v1/exam-webhook`, header `x-webhook-secret`.
-4. ტრენერი ამატებს გაკვეთილს ტიპით „გამოცდა“ და უთითებს ტესტირების სესიის ID-ს.
+LMS და ტესტირების პლატფორმა ერთ Supabase პროექტში (`testing-platform`) არიან, ამიტომ კავშირი ბაზაშივე ხდება:
+
+1. ტრენერი ამატებს გაკვეთილს ტიპით „გამოცდა“ და უთითებს ტესტირების სესიის ID-ს.
+2. მსმენელი აჭერს „გამოცდის კოდის მიღება“: `start_exam` ქმნის მონაწილეს ამ სესიაში და აბრუნებს კოდს (`LMS-XXXXXXXX`).
+3. მსმენელი კოდით შედის ტესტირების პლატფორმაზე (`NEXT_PUBLIC_TESTING_URL`).
+4. როცა მცდელობა სრულდება (`attempts.status = 'done'`), ტრიგერი `lms_sync_attempt` წერს შედეგს LMS-ში;
+   თუ ქულა გამსვლელია და ხელით შესაფასებელი აღარაფერია, გაკვეთილი სრულდება და გაიცემა XP/სერტიფიკატი.
+   ტრიგერი შეცდომისას არ აჩერებს ტესტირების პლატფორმას, მხოლოდ warning-ს წერს.
 
 ## შემდეგი ეტაპი
 

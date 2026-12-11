@@ -2,7 +2,8 @@ import { getMe } from "@/lib/supabase/server";
 
 export default async function Leaderboard() {
   const { supabase, user } = await getMe();
-  const { data: rows } = user ? await supabase.from("leaderboard").select("id, full_name, xp") : { data: null };
+  type Row = { id: string; full_name: string; xp: number };
+  const rows = user ? ((await supabase.rpc("lms_leaderboard")).data as Row[] | null) : null;
   const max = rows?.[0]?.xp || 1;
   return (
     <section className="band">

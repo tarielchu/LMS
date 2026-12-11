@@ -27,10 +27,10 @@ export async function submitQuiz(lessonId: string, answers: number[]) {
   return data as { passed: boolean; xp: number; score_pct: number; correct?: number[]; certificate?: string | null };
 }
 
-// Asks the testing platform (via the exam-link Edge Function) for a personal exam link.
+// Registers the learner on the testing platform (same database) and returns their login code.
 export async function startExam(lessonId: string) {
   const { supabase } = await getMe();
-  const { data, error } = await supabase.functions.invoke("exam-link", { body: { lesson_id: lessonId } });
-  if (error || !data?.url) return { error: "გამოცდის ბმული ვერ შეიქმნა. სცადე მოგვიანებით." };
-  return { url: data.url as string };
+  const { data, error } = await supabase.rpc("start_exam", { p_lesson: lessonId });
+  if (error || !data) return { error: "გამოცდის კოდი ვერ შეიქმნა. სცადე მოგვიანებით." };
+  return { code: data as string };
 }

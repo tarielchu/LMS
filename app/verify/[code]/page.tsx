@@ -5,7 +5,7 @@ import { fmtDate } from "@/lib/format";
 export default async function Verify({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("verify_certificate", { p_code: code });
+  const { data } = await supabase.rpc("lms_verify_certificate", { p_code: code });
   const c = data?.[0] as { full_name: string; course_title: string; hours: number; issued_at: string } | undefined;
   return (
     <section className="band">
