@@ -5,7 +5,7 @@ import Stars, { StarRow } from "@/components/Stars";
 import { deleteComment, postComment, saveReview } from "./actions";
 
 type Review = { full_name: string; rating: number; trainer_rating: number | null; comment: string; created_at: string };
-type Cmt = { id: string; parent_id: string | null; user_id: string; full_name: string; role: string; body: string; created_at: string };
+type Cmt = { id: string; parent_id: string | null; user_id: string; full_name: string; role: string; body: string; created_at: string; is_private?: boolean };
 
 export default async function Community({ supabase, courseId, userId, canTalk, isStaff }: {
   supabase: SupabaseClient; courseId: string; userId: string | null; canTalk: boolean; isStaff: boolean;
@@ -31,7 +31,7 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
       <span className="av" aria-hidden>{(c.full_name || "?").slice(0, 1)}</span>
       <div className="bubble">
         <div className="row small" style={{ justifyContent: "space-between" }}>
-          <span><b>{c.full_name || "მსმენელი"}</b>{c.role !== "learner" && <span className="role-badge">ტრენერი</span>}</span>
+          <span><b>{c.full_name || "მსმენელი"}</b>{c.role !== "learner" && <span className="role-badge">ტრენერი</span>}{!c.parent_id && c.is_private && <span className="role-badge" style={{ color: "var(--mute)" }}>🔒 პირადი კითხვა ტრენერს</span>}</span>
           <span className="muted">{fmtDate(c.created_at)}</span>
         </div>
         <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap" }}>{c.body}</p>
@@ -77,7 +77,10 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
             <p className="small muted">დასვი კითხვა ტრენერს ან განიხილე კურსი სხვა მსმენელებთან.</p>
             <form action={postComment.bind(null, courseId)} style={{ marginBottom: 18 }}>
               <textarea name="body" rows={3} required placeholder="დაწერე კითხვა ან კომენტარი…" aria-label="კომენტარი" />
-              <SubmitButton style={{ marginTop: 8 }}>გამოქვეყნება</SubmitButton>
+              <div className="row" style={{ marginTop: 8, justifyContent: "space-between" }}>
+                {!isStaff ? <label className="row small" style={{ margin: 0, fontWeight: 500 }}><input type="checkbox" name="private" style={{ width: 18, minHeight: 18 }} /> პირადი კითხვა (ხედავს მხოლოდ ტრენერი)</label> : <span />}
+                <SubmitButton>გამოქვეყნება</SubmitButton>
+              </div>
             </form>
             <div className="thread">
               {roots.length ? roots.slice().reverse().map(one) : <p className="muted small">ჯერ კითხვა არავის დაუსვამს. იყავი პირველი!</p>}

@@ -40,9 +40,10 @@ export async function postComment(courseId: string, fd: FormData) {
   if (!user) redirect(`/login?next=/courses/${courseId}`);
   const body = String(fd.get("body") ?? "").trim();
   if (body) {
-    await supabase.from("course_comments").insert({
-      course_id: courseId, user_id: user.id, body, parent_id: (fd.get("parent") as string) || null,
-    });
+    const row: Record<string, unknown> = { course_id: courseId, user_id: user.id, body, parent_id: (fd.get("parent") as string) || null };
+    if (fd.get("private") === "on") row.is_private = true;
+    const { error } = await supabase.from("course_comments").insert(row);
+    if (error && row.is_private) { delete row.is_private; await supabase.from("course_comments").insert(row); }
   }
   revalidatePath(`/courses/${courseId}`);
 }

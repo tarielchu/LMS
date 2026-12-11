@@ -202,3 +202,28 @@ export async function saveTrainerProfile(fd: FormData) {
   revalidatePath("/trainer");
   redirect("/trainer?info=" + encodeURIComponent("პროფილი შენახულია"));
 }
+
+export async function addSession(courseId: string, fd: FormData) {
+  const { supabase } = await trainer();
+  const local = String(fd.get("starts_at") ?? "");
+  const { error } = await supabase.from("course_sessions").insert({
+    course_id: courseId, title: String(fd.get("title") ?? "").trim(),
+    starts_at: new Date(`${local}:00+04:00`).toISOString(), // form time is Tbilisi time
+    duration_min: Number(fd.get("duration_min")) || 90, location: String(fd.get("location") ?? "").trim(),
+  });
+  revalidatePath(`/trainer/courses/${courseId}`);
+  redirect(`/trainer/courses/${courseId}?tab=sessions${error ? `&error=${encodeURIComponent(error.message)}` : ""}`);
+}
+
+export async function deleteSession(courseId: string, sid: string) {
+  const { supabase } = await trainer();
+  await supabase.from("course_sessions").delete().eq("id", sid);
+  revalidatePath(`/trainer/courses/${courseId}`);
+}
+
+export async function toggleAttendance(courseId: string, sid: string, userId: string, present: boolean) {
+  const { supabase } = await trainer();
+  if (present) await supabase.from("session_attendance").upsert({ session_id: sid, user_id: userId });
+  else await supabase.from("session_attendance").delete().eq("session_id", sid).eq("user_id", userId);
+  revalidatePath(`/trainer/courses/${courseId}/sessions/${sid}`);
+}

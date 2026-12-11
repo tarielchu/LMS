@@ -5,6 +5,7 @@ import { KIND_LABEL, fmtDate, fmtSize } from "@/lib/format";
 import { enroll } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 import Community from "./Community";
+import { gcalUrl, tbilisi } from "@/lib/cal";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,6 +49,9 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const pct = Math.round((100 * done.size) / (course.lessons.length || 1));
   const next = course.lessons.find((l) => !done.has(l.id)) ?? course.lessons[0];
 
+  const { data: sessions } = await supabase.from("course_sessions").select("id, title, starts_at, duration_min, location").eq("course_id", id)
+    .gte("starts_at", new Date(Date.now() - 3 * 3600e3).toISOString()).order("starts_at").limit(5);
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://emofa-lms.netlify.app";
   const isStaff = !!profile && (profile.role === "admin" || course.trainer_id === profile.id);
   const minutes = course.lessons.reduce((a, l) => a + l.duration_min, 0);
 
@@ -120,6 +124,21 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                 ))}
               </ul>
             </div>
+            {!!sessions?.length && (
+              <div className="pane">
+                <h3>📅 შეხვედრები</h3>
+                {sessions.map((x) => (
+                  <div key={x.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                    <b>{x.title}</b>
+                    <div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`}</div>
+                    <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                      <a className="btn ghost sm" target="_blank" rel="noreferrer" href={gcalUrl({ ...x, course_title: course.title }, `${site}/courses/${id}`)}>+ Google კალენდარი</a>
+                      <a className="btn ghost sm" href={`/sessions/${x.id}/ics`}>.ics</a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {enrolled && (
               <div className="pane">
                 <h3>სასწავლო მასალები</h3>

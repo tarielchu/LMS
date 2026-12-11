@@ -1,0 +1,21 @@
+{
+  "name": "Emofa LMS · ფინანსთა სამინისტროს აკადემია",
+  "short_name": "Emofa LMS",
+  "description": "ონლაინ სწავლების პლატფორმა",
+  "start_url": "/plan",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141f3d",
+  "theme_color": "#141f3d",
+  "lang": "ka",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "ჩემი გეგმა", "url": "/plan" },
+    { "name": "კატალოგი", "url": "/" },
+    { "name": "კალენდარი", "url": "/calendar" }
+  ]
+}

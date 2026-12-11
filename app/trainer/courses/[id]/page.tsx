@@ -6,8 +6,9 @@ import SubmitButton from "@/components/SubmitButton";
 import Uploader from "@/components/Uploader";
 import {
   addLesson, addQuestion, deleteAnnouncement, deleteLesson, deleteMaterial, deleteQuestion, importQuestions,
-  moveLesson, postAnnouncement, registerMaterial, setLessonVideo, togglePublish, updateCourse, updateLesson,
+  moveLesson, postAnnouncement, registerMaterial, setLessonVideo, togglePublish, updateCourse, updateLesson, addSession, deleteSession,
 } from "../../actions";
+import { tbilisi } from "@/lib/cal";
 
 type L = {
   id: string; position: number; title: string; kind: string; body: string; video_url: string | null;
@@ -30,7 +31,7 @@ export default async function EditCourse({ params, searchParams }: {
   if (!course || (course.trainer_id !== profile?.id && profile?.role !== "admin")) notFound();
 
   const lessonIds = course.lessons.map((l) => l.id);
-  const [{ data: learners }, { data: prog }, { data: cats }, { data: news }, { data: qstats }, { data: eff }] = await Promise.all([
+  const [{ data: learners }, { data: prog }, { data: cats }, { data: news }, { data: qstats }, { data: eff }, { data: sessions }] = await Promise.all([
     supabase.from("enrollments").select("user_id, enrolled_at, completed_at, profiles(full_name, email)").eq("course_id", id)
       .returns<{ user_id: string; enrolled_at: string; completed_at: string | null; profiles: { full_name: string; email: string } }[]>(),
     lessonIds.length ? supabase.from("lesson_progress").select("user_id, completed_at").in("lesson_id", lessonIds)
@@ -39,6 +40,8 @@ export default async function EditCourse({ params, searchParams }: {
     supabase.from("announcements").select("id, title, created_at").eq("course_id", id).order("created_at", { ascending: false }),
     supabase.rpc("lms_question_stats", { p_course: id }),
     supabase.rpc("lms_effectiveness", { p_course: id }),
+    supabase.from("course_sessions").select("id, title, starts_at, duration_min, location, session_attendance(user_id)").eq("course_id", id).order("starts_at")
+      .returns<{ id: string; title: string; starts_at: string; duration_min: number; location: string; session_attendance: { user_id: string }[] }[]>(),
   ]);
   const doneBy = new Map<string, number>();
   const lastBy = new Map<string, string>();
@@ -56,7 +59,7 @@ export default async function EditCourse({ params, searchParams }: {
   const effRows = ((eff ?? []) as { user_id: string; full_name: string; pre_pct: number | null; post_pct: number | null }[]).filter((r) => r.pre_pct != null || r.post_pct != null);
   const both = effRows.filter((r) => r.pre_pct != null && r.post_pct != null);
   const avgGain = both.length ? Math.round(both.reduce((a, r) => a + (r.post_pct! - r.pre_pct!), 0) / both.length) : null;
-  const tabs: [string, string][] = [["content", "შინაარსი"], ["learners", `მსმენელები (${learners?.length ?? 0})`], ["analytics", "ანალიტიკა"], ["settings", "პარამეტრები"]];
+  const tabs: [string, string][] = [["content", "შინაარსი"], ["learners", `მსმენელები (${learners?.length ?? 0})`], ["sessions", "შეხვედრები"], ["analytics", "ანალიტიკა"], ["settings", "პარამეტრები"]];
 
   return (
     <section className="band">
@@ -240,6 +243,34 @@ export default async function EditCourse({ params, searchParams }: {
               </table>
             </div>
             <p className="small muted">„ჩამორჩება“ ნიშნავს, რომ მსმენელის პროგრესი საშუალოზე 25 პუნქტით დაბალია, ან 14 დღეა აქტივობა არ ჰქონია.</p>
+          </div>
+        )}
+
+        {tab === "sessions" && (
+          <div className="two">
+            <div className="pane">
+              <h2>შეხვედრები და ლექციები</h2>
+              <p className="small muted">აუდიტორიაში ან ონლაინ. მსმენელები ხედავენ კალენდარში. დასწრება QR კოდით ფიქსირდება.</p>
+              {sessions?.map((x) => (
+                <div key={x.id} className="evt">
+                  <div className="date"><b>{new Date(x.starts_at).toLocaleDateString("ka-GE", { day: "numeric", timeZone: "Asia/Tbilisi" })}</b><span className="small">{new Date(x.starts_at).toLocaleDateString("ka-GE", { month: "short", timeZone: "Asia/Tbilisi" })}</span></div>
+                  <div style={{ flex: 1 }}><b>{x.title}</b><div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`} · დაესწრო {x.session_attendance.length}</div></div>
+                  <Link className="btn sm" href={`/trainer/courses/${id}/sessions/${x.id}`}>QR და დასწრება</Link>
+                  <form action={deleteSession.bind(null, id, x.id)}><SubmitButton className="sm danger" confirm="წავშალო შეხვედრა?">წაშლა</SubmitButton></form>
+                </div>
+              ))}
+              {!sessions?.length && <p className="muted small">შეხვედრა ჯერ არ არის დაგეგმილი.</p>}
+            </div>
+            <form className="pane" action={addSession.bind(null, id)}>
+              <h2>+ ახალი შეხვედრა</h2>
+              <label htmlFor="s_title">სათაური</label><input id="s_title" name="title" required placeholder="მაგ.: პრაქტიკული სემინარი" />
+              <label htmlFor="s_at">თარიღი და დრო (თბილისის დრო)</label><input id="s_at" name="starts_at" type="datetime-local" required />
+              <div className="row">
+                <div style={{ flex: 1 }}><label htmlFor="s_dur">ხანგრძლივობა (წთ)</label><input id="s_dur" name="duration_min" type="number" defaultValue={90} /></div>
+                <div style={{ flex: 2 }}><label htmlFor="s_loc">ადგილი ან ბმული</label><input id="s_loc" name="location" placeholder="აუდიტორია 3 ან Zoom ბმული" /></div>
+              </div>
+              <SubmitButton className="acc" style={{ marginTop: 14 }}>დამატება</SubmitButton>
+            </form>
           </div>
         )}
 

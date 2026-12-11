@@ -4,22 +4,29 @@ import { getMe } from "@/lib/supabase/server";
 import { level } from "@/lib/format";
 import Nav from "@/components/Nav";
 import ThemePicker, { themeInit } from "@/components/ThemePicker";
+import PwaRegister from "@/components/PwaRegister";
 import { signOut } from "./login/actions";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Emofa LMS",
   description: "ონლაინ სწავლების პლატფორმა",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Emofa LMS", statusBarStyle: "black-translucent" },
 };
+
+export const viewport = { themeColor: "#141f3d", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await getMe();
   const isTrainer = profile?.role === "trainer" || profile?.role === "admin";
   const links: [string, string][] = [["/", "კატალოგი"]];
-  if (profile) links.push(["/profile", "ჩემი პროფილი"]);
-  if (isTrainer) links.push(["/trainer", "ტრენერის სივრცე"]);
-  if (profile?.role === "admin") links.push(["/admin", "ადმინისტრირება"]);
+  if (profile) links.push(["/plan", "ჩემი გეგმა"]);
+  links.push(["/calendar", "კალენდარი"], ["/library", "ბიბლიოთეკა"]);
   links.push(["/leaderboard", "ლიდერბორდი"]);
+  if (isTrainer) links.push(["/trainer", "ტრენერი"]);
+  if (profile?.role === "admin") links.push(["/admin", "ადმინი"]);
   return (
     <html lang="ka" suppressHydrationWarning>
       <head>
@@ -58,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       </div>
                       <hr />
                       <Link href="/profile">ჩემი პროფილი</Link>
+                      <Link href="/plan">ჩემი გეგმა</Link>
                       {isTrainer && <Link href="/trainer">ტრენერის სივრცე</Link>}
                       {profile.role === "admin" && <Link href="/admin">ადმინისტრირება</Link>}
                       <hr />
@@ -72,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>{children}</main>
+        <PwaRegister />
         <footer>
           <div className="wrap row" style={{ justifyContent: "space-between" }}>
             <span>© {new Date().getFullYear()} Emofa LMS · ფინანსთა სამინისტროს აკადემია</span>
