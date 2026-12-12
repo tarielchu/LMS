@@ -33,7 +33,7 @@ export default async function Login({
         <div className="pane">
           <h1 style={{ fontSize: 30 }}>{register ? "რეგისტრაცია" : "შესვლა"}</h1>
           <p className="muted small">
-            პლატფორმა ღიაა ნებისმიერი მსურველისთვის. აკადემიის თანამშრომლებს შეუძლიათ შევიდნენ Google ანგარიშით.
+            პლატფორმა ღიაა ნებისმიერი მსურველისთვის. რეგისტრაცია უფასოა.
           </p>
           {error && <div className="notice bad">{error}</div>}
           {info && <div className="notice">{info}</div>}
@@ -66,6 +66,7 @@ export default async function Login({
               </Link>
             </div>
           </form>
+          {process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1" && (
           <form action={signInWithGoogle} style={{ marginTop: 16 }}>
             <input type="hidden" name="next" value={next} />
             <SubmitButton className="ghost" style={{ width: "100%" }}>
@@ -73,6 +74,7 @@ export default async function Login({
               Google-ით შესვლა
             </SubmitButton>
           </form>
+          )}
         </div>
       </div>
     </section>
