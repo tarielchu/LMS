@@ -16,10 +16,10 @@ export default async function TrainerPublic({ params }: { params: Promise<{ id: 
     <>
       <section className="band hero">
         <div className="wrap row" style={{ gap: 24 }}>
-          <div className="av" style={{ width: 96, height: 96, fontSize: 38, cursor: "default" }}>{(t.full_name || "?").slice(0, 1)}</div>
+          <div className="av" style={{ width: 96, height: 96, fontSize: 38, cursor: "default" }}>{(t.full_name || "ტ").slice(0, 1)}</div>
           <div style={{ flex: 1 }}>
             <p style={{ margin: 0 }}>ტრენერი</p>
-            <h1 style={{ margin: "4px 0" }}>{t.full_name}</h1>
+            <h1 style={{ margin: "4px 0" }}>{t.full_name || "ტრენერი"}</h1>
             {t.headline && <p style={{ margin: 0 }}>{t.headline}</p>}
           </div>
           <div className="row" style={{ gap: 28 }}>
