@@ -22,13 +22,22 @@ export default async function EditCourse({ params, searchParams }: {
   const { id } = await params;
   const { info, error, tab = "content" } = await searchParams;
   const { supabase, profile } = await getMe();
-  const { data: course } = await supabase
+  const { data: row } = await supabase
     .from("courses")
-    .select("id, title, description, category_id, level, hours, cover_color, published, trainer_id, lessons(id, position, title, kind, body, video_url, duration_min, pass_pct, quiz_role, is_preview, quiz_questions(id, position, prompt, topic)), materials(id, name, size_bytes)")
+    .select("id, title, description, category_id, level, hours, cover_color, published, trainer_id, lessons(id, position, title, kind, duration_min, pass_pct, quiz_role, is_preview, quiz_questions(id, position, prompt, topic)), materials(id, name, size_bytes)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
-    .single<{ id: string; title: string; description: string; category_id: number | null; level: string; hours: number; cover_color: string; published: boolean; trainer_id: string; lessons: L[]; materials: { id: string; name: string; size_bytes: number }[] }>();
-  if (!course || (course.trainer_id !== profile?.id && profile?.role !== "admin")) notFound();
+    .single<{ id: string; title: string; description: string; category_id: number | null; level: string; hours: number; cover_color: string; published: boolean; trainer_id: string; lessons: Omit<L, "body" | "video_url">[]; materials: { id: string; name: string; size_bytes: number }[] }>();
+  if (!row || (row.trainer_id !== profile?.id && profile?.role !== "admin")) notFound();
+  const { data: contents, error: contentsError } = await supabase.rpc("lms_course_contents", { p_course: id })
+    .returns<{ lesson_id: string; body: string; video_url: string | null }[]>();
+  // never show empty fields for text that failed to load: saving the form would erase it
+  if (contentsError || !Array.isArray(contents)) throw new Error(contentsError?.message ?? "lesson contents did not load");
+  const contentOf = new Map(contents.map((c) => [c.lesson_id, c]));
+  const course = {
+    ...row,
+    lessons: row.lessons.map((l): L => ({ ...l, body: contentOf.get(l.id)?.body ?? "", video_url: contentOf.get(l.id)?.video_url ?? null })),
+  };
 
   const lessonIds = course.lessons.map((l) => l.id);
   const [{ data: learners }, { data: prog }, { data: cats }, { data: news }, { data: qstats }, { data: eff }, { data: sessions }] = await Promise.all([

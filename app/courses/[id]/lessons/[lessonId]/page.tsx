@@ -8,12 +8,15 @@ import Notes from "./Notes";
 export default async function LessonPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
   const { id, lessonId } = await params;
   const { supabase, user } = await getMe();
-  const [{ data: lessons }, { data: lesson }, { data: enr }] = await Promise.all([
+  const [{ data: lessons }, { data: meta }, { data: enr }, { data: content }] = await Promise.all([
     supabase.from("lessons").select("id, position, title, kind, is_preview, duration_min").eq("course_id", id).order("position"),
-    supabase.from("lessons").select("id, title, kind, body, video_url, pass_pct, quiz_role, is_preview, duration_min").eq("id", lessonId).eq("course_id", id).single(),
+    supabase.from("lessons").select("id, title, kind, pass_pct, quiz_role, is_preview, duration_min").eq("id", lessonId).eq("course_id", id).single(),
     user ? supabase.from("enrollments").select("course_id").eq("user_id", user.id).eq("course_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    // text and video come from a function that checks enrolment; the table itself does not give them out
+    supabase.rpc("lms_lesson_content", { p_lesson: lessonId }).maybeSingle<{ body: string; video_url: string | null }>(),
   ]);
-  if (!lesson || !lessons) notFound();
+  if (!meta || !lessons) notFound();
+  const lesson = { ...meta, body: content?.body ?? "", video_url: content?.video_url ?? null };
   const preview = !enr && lesson.is_preview && lesson.kind !== "quiz" && lesson.kind !== "exam";
   if (!enr && !preview) {
     if (!user) redirect(`/login?next=${encodeURIComponent(`/courses/${id}/lessons/${lessonId}`)}`);
