@@ -69,4 +69,7 @@ LMS და ტესტირების პლატფორმა ერთ 
 
 - PDF სერტიფიკატი, ელ. ფოსტის შეხსენებები, ვებინარები.
 
-- https://emofa-lms.netlify.app
+- https://lms.emofa.ge (ძველი მისამართი `emofa-lms.netlify.app` აქ გადმოამისამართებს)
+- ტესტირება: https://test.emofa.ge
+
+რეგისტრაციისა და პაროლის წერილების ტექსტები: `supabase/templates/`, ჩასმულია Supabase-ში (Authentication → Emails → Templates).
