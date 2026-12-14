@@ -1,5 +1,6 @@
 import { getMe } from "@/lib/supabase/server";
 import { csvResponse } from "@/lib/csv";
+import { dayOf } from "@/lib/format";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -9,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const ids = course.lessons.map((l) => l.id);
   const [{ data: learners }, { data: prog }] = await Promise.all([
     supabase.from("enrollments").select("user_id, enrolled_at, completed_at, profiles(full_name, email)").eq("course_id", id)
-      .returns<{ user_id: string; enrolled_at: string; completed_at: string | null; profiles: { full_name: string; email: string } }[]>(),
+      .returns<{ user_id: string; enrolled_at: string; completed_at: string | null; profiles: { full_name: string; email: string } | null }[]>(),
     ids.length ? supabase.from("lesson_progress").select("user_id, score_pct").in("lesson_id", ids) : Promise.resolve({ data: [] as { user_id: string; score_pct: number | null }[] }),
   ]);
   const done = new Map<string, number>();
@@ -22,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return csvResponse(
     `course-${id.slice(0, 8)}-learners.csv`,
     ["სახელი", "ელ. ფოსტა", "ჩაირიცხა", "გავლილი გაკვეთილი", "პროგრესი %", "ქვიზის საშუალო %", "დაასრულა"],
-    (learners ?? []).map((l) => [l.profiles.full_name, l.profiles.email, l.enrolled_at.slice(0, 10), `${done.get(l.user_id) ?? 0}/${ids.length}`,
-      Math.round((100 * (done.get(l.user_id) ?? 0)) / (ids.length || 1)), avg(scores.get(l.user_id)), l.completed_at?.slice(0, 10) ?? ""]),
+    (learners ?? []).map((l) => [l.profiles?.full_name, l.profiles?.email, dayOf(l.enrolled_at), `${done.get(l.user_id) ?? 0}/${ids.length}`,
+      Math.round((100 * (done.get(l.user_id) ?? 0)) / (ids.length || 1)), avg(scores.get(l.user_id)), dayOf(l.completed_at)]),
   );
 }

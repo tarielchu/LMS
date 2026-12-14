@@ -1,8 +1,24 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// The site's first address. Once NEXT_PUBLIC_SITE_URL names another one, people are sent there: a confirmation or
+// password link works only on the address it was asked from, and printed QR codes still carry this one.
+const OLD_HOST = "emofa-lms.netlify.app";
+
+function newAddress(request: NextRequest) {
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!site || request.headers.get("host") !== OLD_HOST) return null;
+  const to = new URL(site);
+  if (to.host === OLD_HOST) return null;
+  to.pathname = request.nextUrl.pathname;
+  to.search = request.nextUrl.search;
+  return to;
+}
+
 // Refreshes the Supabase session cookie on every request and guards private pages.
 export async function middleware(request: NextRequest) {
+  const moved = newAddress(request);
+  if (moved) return NextResponse.redirect(moved); // temporary (307): can be undone
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -24,7 +40,8 @@ export async function middleware(request: NextRequest) {
   if (!user && isPrivate) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", p);
+    url.search = "";
+    url.searchParams.set("next", p + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return response;

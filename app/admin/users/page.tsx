@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { fmtDate } from "@/lib/format";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
-import { createUser, setRole } from "../actions";
+import { createUser, setName, setRole } from "../actions";
 import SubmitButton from "@/components/SubmitButton";
 
 const ROLES = [["learner", "მსმენელი"], ["trainer", "ტრენერი"], ["admin", "ადმინისტრატორი"]] as const;
@@ -61,7 +61,17 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           <tbody>
             {users?.map((u) => (
               <tr key={u.id}>
-                <td><b>{u.full_name || "—"}</b>{u.id === profile?.id && <span className="small muted"> (შენ)</span>}</td>
+                <td><b>{u.full_name || "—"}</b>{u.id === profile?.id && <span className="small muted"> (შენ)</span>}
+                  <details className="small"><summary style={{ cursor: "pointer", color: "var(--blue)" }}>სახელის შესწორება</summary>
+                    <form action={setName} style={{ minWidth: 220, marginTop: 6 }}>
+                      <input type="hidden" name="user" value={u.id} />
+                      <input type="hidden" name="back" value={backUrl} />
+                      <input name="full_name" defaultValue={u.full_name} required minLength={2} aria-label="სახელი და გვარი" />
+                      <span className="muted" style={{ display: "block", margin: "4px 0" }}>შეიცვლება უკვე გაცემულ სერტიფიკატებზეც.</span>
+                      <SubmitButton className="sm">შენახვა</SubmitButton>
+                    </form>
+                  </details>
+                </td>
                 <td className="small">{u.email}</td>
                 <td>
                   <form action={setRole}>

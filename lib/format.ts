@@ -1,9 +1,23 @@
 const MONTHS = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"];
 
+// The calendar day in Tbilisi (YYYY-MM-DD), whatever the server's own time zone is.
+export const dayOf = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Tbilisi" }) : "";
+
 export function fmtDate(iso: string | null | undefined) {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const [y, m, d] = dayOf(iso).split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+// Messages of the sign-in service come in English.
+export function authError(message: string) {
+  if (/already (been )?registered|already exists/i.test(message)) return "ეს ელ. ფოსტა უკვე რეგისტრირებულია. შედი ან აღადგინე პაროლი.";
+  if (/rate limit|too many|security purposes/i.test(message)) return "ძალიან ბევრი მცდელობა იყო. სცადე რამდენიმე წუთში.";
+  if (/different from the old/i.test(message)) return "ახალი პაროლი ძველისგან უნდა განსხვავდებოდეს.";
+  if (/password/i.test(message)) return "პაროლი ძალიან მარტივია. აირჩიე მინიმუმ 8 სიმბოლო, ასოებითა და ციფრებით.";
+  if (/email/i.test(message)) return "ელ. ფოსტის მისამართი არასწორია.";
+  return "ვერ შესრულდა. სცადე თავიდან.";
 }
 
 export const XP_PER_LEVEL = 250;

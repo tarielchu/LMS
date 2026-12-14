@@ -11,15 +11,16 @@ type Q = { id: string; prompt: string; options: string[] };
 
 // YouTube / Vimeo links become embeds; anything else plays in a <video> tag.
 function embedUrl(url: string) {
-  const yt = url.match(/(?:youtu\.be\/|v=)([\w-]{11})/);
+  const yt = url.match(/(?:youtu\.be\/|[?&]v=|youtube(?:-nocookie)?\.com\/(?:shorts|live|embed)\/)([\w-]{11})/);
   if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vm = url.match(/vimeo\.com\/(\d+)/);
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
   return null;
 }
 
-export default function LessonView({ lesson, questions, done, nextHref, prevHref = null, preview = false }: {
+export default function LessonView({ lesson, questions, done, nextHref, prevHref = null, preview = false, staff = false, result = null }: {
   lesson: Lesson; questions: Q[]; done: boolean; nextHref: string; prevHref?: string | null; preview?: boolean;
+  staff?: boolean; result?: { pct: number; passed: boolean } | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -43,14 +44,14 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     const emb = lesson.video_url ? embedUrl(lesson.video_url) : null;
     return (
       <div>
-        {!emb && lesson.video_url ? <VideoPlayer src={lesson.video_url} lessonId={lesson.id} onEnded={() => { if (!done && !preview) finish(); }} /> :
+        {!emb && lesson.video_url ? <VideoPlayer src={lesson.video_url} lessonId={lesson.id} onEnded={() => { if (!done && !preview && !staff) finish(); }} /> :
         <div className="player">
           {emb ? <iframe src={emb} allow="fullscreen; picture-in-picture" title={lesson.title} />
             : null}
           {!emb && !lesson.video_url && <p style={{ color: "#fff", padding: 20 }}>ვიდეო ჯერ არ არის ატვირთული.</p>}
         </div>}
         {lesson.body && <p style={{ whiteSpace: "pre-wrap" }}>{lesson.body}</p>}
-        <Footer done={done} pending={pending} onDone={finish} label="ვიდეო ვნახე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} />
+        <Footer done={done} pending={pending} onDone={finish} label="ვიდეო ვნახე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} staff={staff} />
       </div>
     );
   }
@@ -59,7 +60,7 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     return (
       <div>
         <article className="pane" style={{ whiteSpace: "pre-wrap", maxWidth: "75ch" }}>{lesson.body}</article>
-        <Footer done={done} pending={pending} onDone={finish} label="წავიკითხე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} />
+        <Footer done={done} pending={pending} onDone={finish} label="წავიკითხე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} staff={staff} />
       </div>
     );
   }
@@ -69,7 +70,8 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     return (
       <div className="pane">
         <p>ეს არის ოფიციალური გამოცდა ტესტირების პლატფორმაზე. მიიღე პირადი კოდი, შედი პლატფორმაზე და შეიყვანე იგი. შედეგი ავტომატურად დაბრუნდება შენს პროფილში.</p>
-        {done ? <p className="notice">გამოცდა ჩაბარებულია.</p> : code ? (
+        {result && !done && <div className="notice">ბოლო შედეგი: <b>{result.pct}%</b>. {result.passed ? "" : "გამოცდა ჯერ ჩაბარებული არ არის, ან ღია პასუხები ჯერ არ შეფასებულა."}</div>}
+        {done ? <div className="notice ok">გამოცდა ჩაბარებულია{result ? `: ${result.pct}%` : ""}.</div> : staff ? null : code ? (
           <div className="notice">
             შენი კოდი: <b style={{ fontSize: 22, letterSpacing: 1 }}>{code}</b>
             {testingUrl && <div style={{ marginTop: 10 }}><a className="btn acc" href={testingUrl} target="_blank" rel="noreferrer">ტესტირების პლატფორმის გახსნა</a></div>}
@@ -81,11 +83,16 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
           })}>გამოცდის კოდის მიღება</button>
         )}
         {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
+        <div className="row" style={{ marginTop: 14 }}>
+          {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
+          <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>
+        </div>
       </div>
     );
   }
 
   // quiz
+  if (!questions.length) return <div className="pane"><p className="muted">ტრენერს ამ ქვიზში კითხვები ჯერ არ დაუმატებია.</p></div>;
   const ready = answers.every((a) => a >= 0);
   return (
     <div className="pane">
@@ -107,26 +114,30 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
           ))}
         </div>
       ))}
-      <button className="acc" disabled={!ready || pending} onClick={() => start(async () => {
+      {!ready && !staff && <p className="small muted">პასუხების გასაგზავნად უპასუხე ყველა კითხვას. დარჩა {answers.filter((a) => a < 0).length}.</p>}
+      {!staff && <button className="acc" disabled={!ready || pending} onClick={() => start(async () => {
         const r = await submitQuiz(lesson.id, answers);
         if ("correct" in r && r.correct) setCorrect(r.correct);
         report(r);
-      })}>პასუხების გაგზავნა</button>
+      })}>{pending && <span className="spin" aria-hidden />}პასუხების გაგზავნა</button>}
       {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
-      {(done || (msg && !msg.bad)) && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
+      <div className="row" style={{ marginTop: 14 }}>
+        {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
+        {(done || staff || (msg && !msg.bad)) && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
+      </div>
     </div>
   );
 }
 
-function Footer({ done, pending, onDone, label, msg, nextHref, prevHref, preview }: {
+function Footer({ done, pending, onDone, label, msg, nextHref, prevHref, preview, staff }: {
   done: boolean; pending: boolean; onDone: () => void; label: string;
-  msg: { text: string; bad?: boolean } | null; nextHref: string; prevHref: string | null; preview: boolean;
+  msg: { text: string; bad?: boolean } | null; nextHref: string; prevHref: string | null; preview: boolean; staff: boolean;
 }) {
   return (
     <div style={{ marginTop: 16 }}>
       <div className="row">
         {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
-        {!done && !preview && <button className="acc" disabled={pending} onClick={onDone}>{pending && <span className="spin" aria-hidden />}{label} ✓</button>}
+        {!done && !preview && !staff && <button className="acc" disabled={pending} onClick={onDone}>{pending && <span className="spin" aria-hidden />}{label} ✓</button>}
         {done && <span className="tag">✓ გავლილია</span>}
         {!preview && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
       </div>

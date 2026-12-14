@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { fmtDate, level, XP_PER_LEVEL } from "@/lib/format";
+import SubmitButton from "@/components/SubmitButton";
 import { signOut } from "../login/actions";
+import { saveMyName } from "./actions";
 
 type Enr = { course_id: string; completed_at: string | null; courses: { title: string; source: string; lessons: { id: string }[] } };
 
-export default async function Profile() {
+export default async function Profile({ searchParams }: { searchParams: Promise<{ info?: string; error?: string }> }) {
+  const { info, error } = await searchParams;
   const { supabase, profile } = await getMe();
   if (!profile) return null;
   const [{ data: enr }, { data: certs }, { data: prog }, { data: xp }] = await Promise.all([
-    supabase.from("enrollments").select("course_id, completed_at, courses(title, source, lessons(id))").eq("user_id", profile.id).returns<Enr[]>(),
+    supabase.from("enrollments").select("course_id, completed_at, courses!inner(title, source, lessons(id))").eq("user_id", profile.id).returns<Enr[]>(),
     supabase.from("certificates").select("code, course_id, issued_at").eq("user_id", profile.id),
     supabase.from("lesson_progress").select("lesson_id, score_pct").eq("user_id", profile.id),
     supabase.from("xp_events").select("amount, reason, created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(8),
@@ -61,9 +64,9 @@ export default async function Profile() {
                     {finished.map((e) => (
                       <tr key={e.course_id}>
                         <td><Link href={`/courses/${e.course_id}`}>{e.courses.title}</Link></td>
-                        <td><span className="tag">{e.courses.source === "erp" ? "ERP" : "LMS"}</span></td>
+                        <td><span className="tag">{e.courses.source === "erp" ? "აკადემია" : "LMS"}</span></td>
                         <td>{fmtDate(e.completed_at)}</td>
-                        <td>{certOf.get(e.course_id) ? <Link href={`/verify/${certOf.get(e.course_id)}`}>{certOf.get(e.course_id)}</Link> : "—"}</td>
+                        <td>{certOf.get(e.course_id) ? <Link href={`/verify/${certOf.get(e.course_id)}`}>{certOf.get(e.course_id)}</Link> : e.courses.source === "erp" ? <span className="small muted">აკადემია გასცემს</span> : "—"}</td>
                       </tr>
                     ))}
                     {!finished.length && <tr><td colSpan={4} className="muted">ჯერ არცერთი ტრენინგი არ დასრულებულა.</td></tr>}
@@ -106,12 +109,22 @@ export default async function Profile() {
             </div>
             <div className="pane">
               <h2>ბოლო XP</h2>
+              {!xp?.length && <p className="muted small">პირველი XP პირველ გაკვეთილზე დაგხვდება.</p>}
               {xp?.map((x, i) => (
                 <div key={i} className="row small" style={{ justifyContent: "space-between", padding: "6px 0" }}>
                   <span>{x.reason}</span><b>+{x.amount}</b>
                 </div>
               ))}
             </div>
+            <form className="pane" action={saveMyName}>
+              <h2>ჩემი მონაცემები</h2>
+              {info && <div className="notice ok">{info}</div>}
+              {error && <div className="notice bad">{error}</div>}
+              <label htmlFor="me_name">სახელი და გვარი</label>
+              <input id="me_name" name="full_name" defaultValue={profile.full_name} required minLength={2} maxLength={150} autoComplete="name" />
+              <p className="small muted" style={{ margin: "6px 0 12px" }}>ასე დაიბეჭდება სერტიფიკატზე. უკვე გაცემულ სერტიფიკატზე სახელს მხოლოდ ადმინისტრატორი ასწორებს.</p>
+              <SubmitButton>შენახვა</SubmitButton>
+            </form>
             <form action={signOut}><button className="ghost">გასვლა</button></form>
           </div>
         </div>

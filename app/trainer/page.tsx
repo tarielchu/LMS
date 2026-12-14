@@ -12,7 +12,7 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
   const { supabase, profile } = await getMe();
   if (!profile || profile.role === "learner") redirect("/");
   const [{ data: courses }, { data: cats }, { data: inbox }, { data: me }] = await Promise.all([
-    supabase.from("courses").select("id, title, published, lessons(id), enrollments(user_id, completed_at)").eq("trainer_id", profile.id).order("created_at", { ascending: false }),
+    supabase.from("courses").select("id, title, published, source, erp_code, lessons(id), enrollments(user_id, completed_at)").eq("trainer_id", profile.id).order("created_at", { ascending: false }),
     supabase.from("categories").select("id, name").order("id"),
     supabase.rpc("lms_trainer_inbox"),
     supabase.from("profiles").select("headline, bio").eq("id", profile.id).single(),
@@ -51,7 +51,7 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
                   <tbody>
                     {courses?.map((c) => (
                       <tr key={c.id}>
-                        <td><Link href={`/trainer/courses/${c.id}`}><b>{c.title}</b></Link></td>
+                        <td><Link href={`/trainer/courses/${c.id}`}><b>{c.title}</b></Link>{c.source === "erp" && <div className="small muted">აკადემიის ტრენინგი{c.erp_code && ` · ${c.erp_code}`}</div>}</td>
                         <td>{c.lessons.length}</td>
                         <td>{c.enrollments.length}</td>
                         <td>{c.enrollments.filter((e) => e.completed_at).length}</td>

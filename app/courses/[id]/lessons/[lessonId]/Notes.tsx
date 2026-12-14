@@ -9,12 +9,16 @@ export default function Notes({ lessonId, initial }: { lessonId: string; initial
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
   const first = useRef(true);
+  const unsaved = useRef<string | null>(null);
+  useEffect(() => () => { if (unsaved.current !== null) void saveNote(lessonId, unsaved.current); }, [lessonId]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     if (t.current) clearTimeout(t.current);
     setState("saving");
+    unsaved.current = text;
     t.current = setTimeout(async () => {
       const r = await saveNote(lessonId, text);
+      if (!("error" in r) && unsaved.current === text) unsaved.current = null;
       setState("error" in r ? "error" : "saved");
     }, 800);
     return () => { if (t.current) clearTimeout(t.current); };

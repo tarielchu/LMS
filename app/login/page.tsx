@@ -9,6 +9,7 @@ export default async function Login({
 }) {
   const { mode, error, info, next = "/" } = await searchParams;
   const register = mode === "register";
+  const link = (m?: string) => `/login?${new URLSearchParams({ ...(m && { mode: m }), ...(next !== "/" && { next }) })}`;
   if (mode === "forgot")
     return (
       <section className="band">
@@ -34,6 +35,7 @@ export default async function Login({
           <h1 style={{ fontSize: 30 }}>{register ? "რეგისტრაცია" : "შესვლა"}</h1>
           <p className="muted small">
             პლატფორმა ღიაა ნებისმიერი მსურველისთვის. რეგისტრაცია უფასოა.
+            {mode === "register" && " თუ აკადემიის ტრენინგზე ხარ ჩაწერილი, მიუთითე ის ელფოსტა, რომელიც აკადემიას მიეცი: ტრენინგი შენს გვერდზე თავად გამოჩნდება."}
           </p>
           {error && <div className="notice bad">{error}</div>}
           {info && <div className="notice">{info}</div>}
@@ -61,7 +63,7 @@ export default async function Login({
               <SubmitButton className="acc">
                 {register ? "ანგარიშის შექმნა" : "შესვლა"}
               </SubmitButton>
-              <Link href={register ? "/login" : "/login?mode=register"} className="small">
+              <Link href={register ? link() : link("register")} className="small">
                 {register ? "უკვე გაქვს ანგარიში? შედი" : "არ გაქვს ანგარიში? დარეგისტრირდი"}
               </Link>
             </div>

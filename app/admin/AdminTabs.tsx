@@ -8,6 +8,7 @@ const TABS: [string, string][] = [
   ["/admin/users", "მომხმარებლები"],
   ["/admin/courses", "კურსები"],
   ["/admin/categories", "კატეგორიები"],
+  ["/admin/erp", "ERP"],
 ];
 
 export default function AdminTabs() {

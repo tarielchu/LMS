@@ -6,22 +6,23 @@ import { deleteCourse, setPublished, setTrainer } from "../actions";
 
 type C = {
   id: string; title: string; published: boolean; trainer_id: string | null; source: string;
-  categories: { name: string } | null; lessons: { count: number }[];
+  categories: { name: string } | null; lessons: { id: string }[];
   enrollments: { completed_at: string | null }[];
 };
 
 export default async function AdminCourses({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const { supabase } = await getMe();
-  const [{ data: courses }, { data: trainers }] = await Promise.all([
+  const [{ data: courses, error: failed }, { data: trainers }] = await Promise.all([
     supabase.from("courses")
-      .select("id, title, published, trainer_id, source, categories(name), lessons(count), enrollments(completed_at)")
+      .select("id, title, published, trainer_id, source, categories(name), lessons(id), enrollments(completed_at)")
       .order("created_at", { ascending: false }).returns<C[]>(),
     supabase.from("profiles").select("id, full_name, email").in("role", ["trainer", "admin"]).order("full_name"),
   ]);
   return (
     <div className="pane">
       <h2>ყველა კურსი <span className="muted small">({courses?.length ?? 0})</span></h2>
+      {failed && <div className="notice bad">სია ვერ ჩაიტვირთა: {failed.message}</div>}
       {error && <div className="notice bad">{error}</div>}
       <div className="scroll">
         <table>
@@ -42,7 +43,7 @@ export default async function AdminCourses({ searchParams }: { searchParams: Pro
                     </AutoSubmitSelect>
                   </form>
                 </td>
-                <td>{c.lessons[0]?.count ?? 0}</td>
+                <td>{c.lessons.length}</td>
                 <td>{c.enrollments.length}</td>
                 <td>{c.enrollments.filter((e) => e.completed_at).length}</td>
                 <td>
@@ -57,12 +58,12 @@ export default async function AdminCourses({ searchParams }: { searchParams: Pro
                 <td>
                   <form action={deleteCourse}>
                     <input type="hidden" name="course" value={c.id} />
-                    <SubmitButton className="sm danger" confirm={`წავშალო „${c.title}“? წაიშლება გაკვეთილები, პროგრესი და სერტიფიკატებიც.`}>წაშლა</SubmitButton>
+                    <SubmitButton className="sm danger" confirm={`წავშალო „${c.title}“? წაიშლება გაკვეთილები, პროგრესი და სერტიფიკატებიც.${c.source === "erp" ? " თუ ტრენინგი ERP-ში ისევ მონიშნულია, შემდეგ განახლებაზე ცარიელი კურსი თავიდან შეიქმნება." : ""}`}>წაშლა</SubmitButton>
                   </form>
                 </td>
               </tr>
             ))}
-            {!courses?.length && <tr><td colSpan={7} className="muted">კურსები ჯერ არ არის.</td></tr>}
+            {courses?.length === 0 && <tr><td colSpan={7} className="muted">კურსები ჯერ არ არის.</td></tr>}
           </tbody>
         </table>
       </div>

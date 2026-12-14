@@ -6,52 +6,59 @@ import SubmitButton from "@/components/SubmitButton";
 import Uploader from "@/components/Uploader";
 import {
   addLesson, addQuestion, deleteAnnouncement, deleteLesson, deleteMaterial, deleteQuestion, importQuestions,
-  moveLesson, postAnnouncement, registerMaterial, setLessonVideo, togglePublish, updateCourse, updateLesson, addSession, deleteSession,
+  moveLesson, postAnnouncement, registerMaterial, setLessonVideo, togglePublish, updateCourse, updateLesson, updateQuestion, addSession, deleteSession,
 } from "../../actions";
 import { tbilisi } from "@/lib/cal";
 
 type L = {
   id: string; position: number; title: string; kind: string; body: string; video_url: string | null;
   duration_min: number; pass_pct: number; quiz_role: string | null; is_preview: boolean;
-  quiz_questions: { id: string; position: number; prompt: string; topic: string | null }[];
+  exam_session_id: string | null;
+  quiz_questions: { id: string; position: number; prompt: string; topic: string | null; options: string[] }[];
 };
+type Exam = { id: string; name: string; test_name: string; starts_at: string; closes_at: string | null };
 
 export default async function EditCourse({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ info?: string; error?: string; tab?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ info?: string; error?: string; tab?: string; open?: string }>;
 }) {
   const { id } = await params;
-  const { info, error, tab = "content" } = await searchParams;
+  const { info, error, tab = "content", open = "" } = await searchParams;
   const { supabase, profile } = await getMe();
   const { data: row } = await supabase
     .from("courses")
-    .select("id, title, description, category_id, level, hours, cover_color, published, trainer_id, lessons(id, position, title, kind, duration_min, pass_pct, quiz_role, is_preview, quiz_questions(id, position, prompt, topic)), materials(id, name, size_bytes)")
+    .select("id, title, description, category_id, level, hours, cover_color, published, trainer_id, source, erp_code, erp_closed_at, lessons(id, position, title, kind, duration_min, pass_pct, quiz_role, is_preview, quiz_questions(id, position, prompt, topic, options)), materials(id, name, size_bytes)")
     .eq("id", id)
     .order("position", { referencedTable: "lessons" })
-    .single<{ id: string; title: string; description: string; category_id: number | null; level: string; hours: number; cover_color: string; published: boolean; trainer_id: string; lessons: Omit<L, "body" | "video_url">[]; materials: { id: string; name: string; size_bytes: number }[] }>();
+    .single<{ id: string; title: string; description: string; category_id: number | null; level: string; hours: number; cover_color: string; published: boolean; trainer_id: string; source: string; erp_code: string | null; erp_closed_at: string | null; lessons: Omit<L, "body" | "video_url" | "exam_session_id">[]; materials: { id: string; name: string; size_bytes: number }[] }>();
   if (!row || (row.trainer_id !== profile?.id && profile?.role !== "admin")) notFound();
   const { data: contents, error: contentsError } = await supabase.rpc("lms_course_contents", { p_course: id })
-    .returns<{ lesson_id: string; body: string; video_url: string | null }[]>();
+    .returns<{ lesson_id: string; body: string; video_url: string | null; exam_session_id: string | null }[]>();
   // never show empty fields for text that failed to load: saving the form would erase it
   if (contentsError || !Array.isArray(contents)) throw new Error(contentsError?.message ?? "lesson contents did not load");
   const contentOf = new Map(contents.map((c) => [c.lesson_id, c]));
   const course = {
     ...row,
-    lessons: row.lessons.map((l): L => ({ ...l, body: contentOf.get(l.id)?.body ?? "", video_url: contentOf.get(l.id)?.video_url ?? null })),
+    lessons: row.lessons.map((l): L => ({ ...l, body: contentOf.get(l.id)?.body ?? "", video_url: contentOf.get(l.id)?.video_url ?? null, exam_session_id: contentOf.get(l.id)?.exam_session_id ?? null })),
   };
 
   const lessonIds = course.lessons.map((l) => l.id);
-  const [{ data: learners }, { data: prog }, { data: cats }, { data: news }, { data: qstats }, { data: eff }, { data: sessions }] = await Promise.all([
+  const [{ data: learners }, { data: prog }, { data: cats }, { data: news }, { data: qstats }, { data: eff }, { data: sessions, error: sessionsError }, { data: examList }, { data: keys }] = await Promise.all([
     supabase.from("enrollments").select("user_id, enrolled_at, completed_at, profiles(full_name, email)").eq("course_id", id)
-      .returns<{ user_id: string; enrolled_at: string; completed_at: string | null; profiles: { full_name: string; email: string } }[]>(),
+      .returns<{ user_id: string; enrolled_at: string; completed_at: string | null; profiles: { full_name: string; email: string } | null }[]>(),
     lessonIds.length ? supabase.from("lesson_progress").select("user_id, completed_at").in("lesson_id", lessonIds)
       : Promise.resolve({ data: [] as { user_id: string; completed_at: string }[] }),
     supabase.from("categories").select("id, name").order("id"),
     supabase.from("announcements").select("id, title, created_at").eq("course_id", id).order("created_at", { ascending: false }),
     supabase.rpc("lms_question_stats", { p_course: id }),
     supabase.rpc("lms_effectiveness", { p_course: id }),
-    supabase.from("course_sessions").select("id, title, starts_at, duration_min, location, session_attendance(user_id)").eq("course_id", id).order("starts_at")
-      .returns<{ id: string; title: string; starts_at: string; duration_min: number; location: string; session_attendance: { user_id: string }[] }[]>(),
+    supabase.from("course_sessions").select("id, title, starts_at, duration_min, location, erp_day_id, session_attendance(user_id)").eq("course_id", id).order("starts_at")
+      .returns<{ id: string; title: string; starts_at: string; duration_min: number; location: string; erp_day_id: number | null; session_attendance: { user_id: string }[] }[]>(),
+    supabase.rpc("lms_exam_sessions"),
+    supabase.rpc("lms_quiz_keys", { p_course: id }),
   ]);
+  const exams = (examList ?? []) as Exam[];
+  const keyOf = new Map(((keys ?? []) as { question_id: string; correct_index: number }[]).map((k) => [k.question_id, k.correct_index]));
+  const examLabel = (e: Exam) => `${e.name} · ${e.test_name} · ${fmtDate(e.starts_at)}${e.closes_at && new Date(e.closes_at) < new Date() ? " (დახურულია)" : ""}`;
   const doneBy = new Map<string, number>();
   const lastBy = new Map<string, string>();
   prog?.forEach((p) => {
@@ -78,12 +85,15 @@ export default async function EditCourse({ params, searchParams }: {
           <h1 style={{ margin: 0 }}>{course.title}</h1>
           <div className="row">
             <Link className="btn ghost" href={`/courses/${id}`}>ნახვა მსმენელის თვალით</Link>
-            <form action={togglePublish.bind(null, id, !course.published)}>
+            {!course.erp_closed_at && <form action={togglePublish.bind(null, id, !course.published)}>
               <SubmitButton className={course.published ? "ghost" : "acc"}>{course.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}</SubmitButton>
-            </form>
+            </form>}
           </div>
         </div>
-        <p className="small muted">{course.published ? "✓ კურსი გამოქვეყნებულია კატალოგში" : "მონახაზი: კურსი მხოლოდ შენ ჩანს"}</p>
+        <p className="small muted">{course.source === "erp"
+          ? `აკადემიის ტრენინგი${course.erp_code ? ` ${course.erp_code}` : ""} · ${course.erp_closed_at ? "ERP-ში მოხსნილია და მსმენელებისთვის დახურულია" : course.published ? "✓ გამოქვეყნებულია, ხედავენ მხოლოდ ამ ტრენინგის მონაწილეები" : "მონახაზი: გაკვეთილები მონაწილეებს ჯერ არ ეხსნებათ"}`
+          : course.published ? "✓ კურსი გამოქვეყნებულია კატალოგში" : "მონახაზი: კურსი მხოლოდ შენ ჩანს"}</p>
+        {course.source === "erp" && !course.erp_closed_at && <p className="small muted">სახელი, აღწერა, საათები, შეხვედრები და მონაწილეების სია ERP-დან მოდის. რასაც აქ თავად შეცვლი (სახელი, აღწერა, საათები), განახლება აღარ გადააწერს. სერტიფიკატს ERP გასცემს.</p>}
         {info && <div className="notice ok">{info}</div>}
         {error && <div className="notice bad">{error}</div>}
         <nav className="tabs">
@@ -110,14 +120,21 @@ export default async function EditCourse({ params, searchParams }: {
                         <form action={moveLesson.bind(null, id, l.id, -1)}><button title="ზემოთ" aria-label="ზემოთ" disabled={i === 0}>↑</button></form>
                         <form action={moveLesson.bind(null, id, l.id, 1)}><button title="ქვემოთ" aria-label="ქვემოთ" disabled={i === course.lessons.length - 1}>↓</button></form>
                       </div>
-                      <form action={deleteLesson.bind(null, id, l.id)}><SubmitButton className="sm danger" confirm="წავშალო გაკვეთილი?">წაშლა</SubmitButton></form>
+                      <form action={deleteLesson.bind(null, id, l.id)}><SubmitButton className="sm danger" confirm={`წავშალო „${l.title}“? წაიშლება მსმენელების პროგრესიც ამ გაკვეთილზე.`}>წაშლა</SubmitButton></form>
                     </div>
                   </div>
+                  {l.kind === "exam" && <div className="small muted">{(() => { const e = exams.find((x) => x.id === l.exam_session_id); return e ? `სესია: ${examLabel(e)}` : "⚠ ტესტირების სესია არჩეული არ არის"; })()}</div>}
+                  {l.kind === "video" && !l.video_url && <div className="small muted">⚠ ვიდეო ჯერ არ არის დამატებული</div>}
                   <details style={{ marginTop: 6 }}>
                     <summary>რედაქტირება</summary>
                     <form action={updateLesson.bind(null, id, l.id)}>
                       <label>სათაური</label><input name="title" defaultValue={l.title} required />
                       {l.kind === "video" && (<><label>ვიდეოს ბმული (YouTube, Vimeo) ან ატვირთე ქვემოთ</label><input name="video_url" defaultValue={l.video_url?.startsWith("storage:") ? "" : l.video_url ?? ""} placeholder={l.video_url?.startsWith("storage:") ? "ატვირთული ვიდეო" : ""} /></>)}
+                      {l.kind === "exam" && (<><label>ტესტირების სესია</label>
+                        <select name="exam_session_id" defaultValue={l.exam_session_id ?? ""}>
+                          <option value="">— აირჩიე —</option>
+                          {exams.map((e) => <option key={e.id} value={e.id}>{examLabel(e)}</option>)}
+                        </select></>)}
                       <label>{l.kind === "reading" ? "ტექსტი" : "აღწერა / შენიშვნა"}</label><textarea name="body" rows={l.kind === "reading" ? 8 : 3} defaultValue={l.body} />
                       <div className="row">
                         <div style={{ flex: 1 }}><label>ხანგრძლივობა (წთ)</label><input name="duration_min" type="number" defaultValue={l.duration_min} /></div>
@@ -128,7 +145,7 @@ export default async function EditCourse({ params, searchParams }: {
                           </div>
                         )}
                       </div>
-                      <label className="row" style={{ fontWeight: 500 }}><input type="checkbox" name="is_preview" defaultChecked={l.is_preview} style={{ width: 20, minHeight: 20 }} /> უფასო პრევიუ (ჩარიცხვამდე ხელმისაწვდომი)</label>
+                      {(l.kind === "video" || l.kind === "reading") && <label className="row" style={{ fontWeight: 500 }}><input type="checkbox" name="is_preview" defaultChecked={l.is_preview} style={{ width: 20, minHeight: 20 }} /> უფასო პრევიუ (ჩარიცხვამდე ხელმისაწვდომი)</label>}
                       <SubmitButton className="sm" style={{ marginTop: 8 }}>შენახვა</SubmitButton>
                     </form>
                     {l.kind === "video" && (
@@ -136,15 +153,27 @@ export default async function EditCourse({ params, searchParams }: {
                     )}
                   </details>
                   {l.kind === "quiz" && (
-                    <details style={{ marginTop: 6 }}>
+                    <details style={{ marginTop: 6 }} open={open === l.id}>
                       <summary>კითხვები ({l.quiz_questions.length})</summary>
                       <ol className="qlist">
-                        {l.quiz_questions.sort((a, b) => a.position - b.position).map((q) => (
+                        {l.quiz_questions.slice().sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)).map((q) => (
                           <li key={q.id}>
                             <span className="row" style={{ justifyContent: "space-between" }}>
                               <span>{q.prompt}{q.topic && <span className="tag" style={{ marginInlineStart: 6 }}>{q.topic}</span>}</span>
-                              <form action={deleteQuestion.bind(null, id, q.id)}><button className="linkbtn" style={{ color: "var(--bad)" }}>წაშლა</button></form>
+                              <form action={deleteQuestion.bind(null, id, q.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm="წავშალო კითხვა?">წაშლა</SubmitButton></form>
                             </span>
+                            <details>
+                              <summary>პასუხები და შეცვლა</summary>
+                              <form action={updateQuestion.bind(null, id, l.id, q.id)}>
+                                <label>კითხვა</label><input name="prompt" required defaultValue={q.prompt} />
+                                <label>პასუხები (თითო ხაზზე)</label><textarea name="options" rows={Math.max(3, q.options.length)} required defaultValue={q.options.join("\n")} />
+                                <div className="row">
+                                  <div style={{ flex: 1 }}><label>სწორი პასუხის ნომერი</label><input name="correct" type="number" min={1} required defaultValue={keyOf.has(q.id) ? keyOf.get(q.id)! + 1 : undefined} /></div>
+                                  <div style={{ flex: 1 }}><label>თემა (არასავალდ.)</label><input name="topic" defaultValue={q.topic ?? ""} /></div>
+                                </div>
+                                <SubmitButton className="sm" style={{ margin: "8px 0 14px" }}>შენახვა</SubmitButton>
+                              </form>
+                            </details>
                           </li>
                         ))}
                       </ol>
@@ -185,7 +214,11 @@ export default async function EditCourse({ params, searchParams }: {
                       <select name="quiz_role"><option value="">ჩვეულებრივი</option><option value="pre">საწყისი ტესტი</option><option value="post">საბოლოო ტესტი</option></select>
                     </div>
                   </div>
-                  <label>გამოცდის სესიის ID (მხოლოდ გამოცდისთვის)</label><input name="exam_session_id" />
+                  <label>ტესტირების სესია (მხოლოდ გამოცდისთვის)</label>
+                  <select name="exam_session_id" defaultValue="">
+                    <option value="">— აირჩიე —</option>
+                    {exams.map((e) => <option key={e.id} value={e.id}>{examLabel(e)}</option>)}
+                  </select>
                   <SubmitButton className="acc" style={{ marginTop: 12 }}>დამატება</SubmitButton>
                 </form>
               </details>
@@ -196,7 +229,7 @@ export default async function EditCourse({ params, searchParams }: {
                 {course.materials.map((m) => (
                   <div key={m.id} className="row small" style={{ justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
                     <span>📄 {m.name} <span className="muted">{fmtSize(m.size_bytes)}</span></span>
-                    <form action={deleteMaterial.bind(null, id, m.id)}><button className="linkbtn" style={{ color: "var(--bad)" }}>წაშლა</button></form>
+                    <form action={deleteMaterial.bind(null, id, m.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm={`წავშალო „${m.name}“?`}>წაშლა</SubmitButton></form>
                   </div>
                 ))}
                 <Uploader folder={id} multiple label="ფაილების ატვირთვა (PDF, PPTX, DOCX, XLSX…)" onUploaded={registerMaterial.bind(null, id)} />
@@ -211,7 +244,7 @@ export default async function EditCourse({ params, searchParams }: {
                 {news?.map((n) => (
                   <div key={n.id} className="row small" style={{ justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid var(--line)", marginTop: 6 }}>
                     <span>{n.title} <span className="muted">· {fmtDate(n.created_at)}</span></span>
-                    <form action={deleteAnnouncement.bind(null, id, n.id)}><button className="linkbtn" style={{ color: "var(--bad)" }}>წაშლა</button></form>
+                    <form action={deleteAnnouncement.bind(null, id, n.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm="წავშალო განცხადება?">წაშლა</SubmitButton></form>
                   </div>
                 ))}
               </div>
@@ -240,7 +273,7 @@ export default async function EditCourse({ params, searchParams }: {
                     const behind = isBehind(r.user_id, r.completed_at, r.enrolled_at);
                     return (
                       <tr key={r.user_id} className={behind ? "behind" : ""}>
-                        <td>{r.profiles.full_name}<div className="small muted">{r.profiles.email}</div></td>
+                        <td>{r.profiles?.full_name || "—"}<div className="small muted">{r.profiles?.email}</div></td>
                         <td><div className="pb" style={{ width: 120, display: "inline-block" }}><i style={{ width: `${pct}%` }} /></div> {pct}%</td>
                         <td className="small">{fmtDate(lastBy.get(r.user_id) ?? null)}</td>
                         <td>{r.completed_at ? <span className="tag">✓ დასრულებული</span> : behind ? <span className="role admin">ჩამორჩება</span> : "მიმდინარე"}</td>
@@ -265,10 +298,10 @@ export default async function EditCourse({ params, searchParams }: {
                   <div className="date"><b>{new Date(x.starts_at).toLocaleDateString("ka-GE", { day: "numeric", timeZone: "Asia/Tbilisi" })}</b><span className="small">{new Date(x.starts_at).toLocaleDateString("ka-GE", { month: "short", timeZone: "Asia/Tbilisi" })}</span></div>
                   <div style={{ flex: 1 }}><b>{x.title}</b><div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`} · დაესწრო {x.session_attendance.length}</div></div>
                   <Link className="btn sm" href={`/trainer/courses/${id}/sessions/${x.id}`}>QR და დასწრება</Link>
-                  <form action={deleteSession.bind(null, id, x.id)}><SubmitButton className="sm danger" confirm="წავშალო შეხვედრა?">წაშლა</SubmitButton></form>
+                  {x.erp_day_id ? <span className="tag">ERP</span> : <form action={deleteSession.bind(null, id, x.id)}><SubmitButton className="sm danger" confirm="წავშალო შეხვედრა?">წაშლა</SubmitButton></form>}
                 </div>
               ))}
-              {!sessions?.length && <p className="muted small">შეხვედრა ჯერ არ არის დაგეგმილი.</p>}
+              {sessionsError ? <div className="notice bad">შეხვედრები ვერ ჩაიტვირთა: {sessionsError.message}</div> : !sessions?.length && <p className="muted small">შეხვედრა ჯერ არ არის დაგეგმილი.</p>}
             </div>
             <form className="pane" action={addSession.bind(null, id)}>
               <h2>+ ახალი შეხვედრა</h2>
@@ -337,6 +370,7 @@ export default async function EditCourse({ params, searchParams }: {
             <label htmlFor="title">სათაური</label><input id="title" name="title" defaultValue={course.title} required />
             <label htmlFor="category_id">კატეგორია</label>
             <select id="category_id" name="category_id" defaultValue={course.category_id ?? ""}>
+              <option value="">— უკატეგორიო —</option>
               {cats?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <label htmlFor="description">აღწერა</label><textarea id="description" name="description" rows={5} defaultValue={course.description} />

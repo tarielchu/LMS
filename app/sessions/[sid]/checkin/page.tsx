@@ -7,8 +7,8 @@ async function checkin(sid: string, fd: FormData) {
   "use server";
   const { supabase } = await getMe();
   const { data } = await supabase.rpc("session_checkin", { p_session: sid, p_code: String(fd.get("code") ?? "") });
-  const r = data as { ok: boolean; course_id?: string } | null;
-  redirect(r?.ok ? `/sessions/${sid}/checkin?ok=1&c=${r.course_id}` : `/sessions/${sid}/checkin?bad=1`);
+  const r = data as { ok: boolean; course_id?: string; reason?: string } | null;
+  redirect(r?.ok ? `/sessions/${sid}/checkin?ok=1&c=${r.course_id}` : `/sessions/${sid}/checkin?bad=${r?.reason === "list" ? "list" : "1"}`);
 }
 
 // Classroom QR target: confirms attendance (and enrolls) with the code shown by the trainer.
@@ -30,7 +30,7 @@ export default async function Checkin({ params, searchParams }: { params: Promis
             </>
           ) : (
             <form action={checkin.bind(null, sid)}>
-              {bad && <div className="notice bad">კოდი არასწორია. გადაამოწმე ტრენერთან.</div>}
+              {bad && <div className="notice bad">{bad === "list" ? "ამ ტრენინგის სიაში შენი ელფოსტა არ არის. შედი იმ ელფოსტით, რომელიც აკადემიას მიეცი, ან მიმართე კოორდინატორს." : "კოდი არასწორია. გადაამოწმე ტრენერთან."}</div>}
               <label htmlFor="code">კოდი (ჩანს ეკრანზე)</label>
               <input id="code" name="code" defaultValue={code} required style={{ textAlign: "center", fontSize: 24, letterSpacing: 4, textTransform: "uppercase" }} />
               <SubmitButton className="acc" style={{ marginTop: 14, width: "100%" }}>დადასტურება</SubmitButton>

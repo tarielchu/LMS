@@ -12,8 +12,10 @@ export default async function Plan() {
   const { supabase, profile } = await getMe();
   if (!profile) redirect("/login?next=/plan");
   const [{ data: enr }, { data: prog }, dq, rec, weak, sess] = await Promise.all([
-    supabase.from("enrollments").select("course_id, completed_at, courses(id, title, cover_color, lessons(id, position, title, kind))").eq("user_id", profile.id).is("completed_at", null)
-      .returns<{ course_id: string; completed_at: null; courses: { id: string; title: string; cover_color: string; lessons: { id: string; position: number; title: string; kind: string }[] } }[]>(),
+    supabase.from("enrollments").select("course_id, completed_at, courses!inner(id, title, cover_color, published, lessons(id, position, title, kind))").eq("user_id", profile.id).is("completed_at", null)
+      // an academy's training is shown from the first day, also while its trainer still prepares the lessons
+      .or("published.eq.true,and(source.eq.erp,erp_closed_at.is.null)", { referencedTable: "courses" })
+      .returns<{ course_id: string; completed_at: null; courses: { id: string; title: string; cover_color: string; published: boolean; lessons: { id: string; position: number; title: string; kind: string }[] } }[]>(),
     supabase.from("lesson_progress").select("lesson_id").eq("user_id", profile.id),
     supabase.rpc("daily_question"),
     supabase.rpc("lms_recommendations"),
@@ -24,7 +26,7 @@ export default async function Plan() {
   const done = new Set(prog?.map((p) => p.lesson_id));
   const active = (enr ?? []).map((e) => {
     const ls = e.courses.lessons.slice().sort((a, b) => a.position - b.position);
-    const next = ls.find((l) => !done.has(l.id));
+    const next = e.courses.published ? ls.find((l) => !done.has(l.id)) : undefined;
     return { ...e.courses, pct: Math.round((100 * ls.filter((l) => done.has(l.id)).length) / (ls.length || 1)), next };
   }).sort((a, b) => b.pct - a.pct);
   const myCourses = new Set(enr?.map((e) => e.course_id));
@@ -38,7 +40,7 @@ export default async function Plan() {
       <section className="band hero">
         <div className="wrap">
           <h1>ჩემი გეგმა</h1>
-          <p>დონე {level(profile.xp)} · შემდეგ დონემდე {XP_PER_LEVEL - into} XP · {profile.streak_days} 🔥 დღიანი სერია</p>
+          <p>დონე {level(profile.xp)} · შემდეგ დონემდე {XP_PER_LEVEL - into} XP · {profile.streak_days}-დღიანი სერია 🔥</p>
           <div className="pb a" style={{ background: "#ffffff26", height: 10, maxWidth: 420 }}><i style={{ width: `${(100 * into) / XP_PER_LEVEL}%` }} /></div>
         </div>
       </section>
@@ -53,9 +55,9 @@ export default async function Plan() {
                   <div style={{ flex: 1 }}>
                     <b>{c.title}</b>
                     <div className="pb a" style={{ margin: "6px 0 2px" }}><i style={{ width: `${c.pct}%` }} /></div>
-                    <span className="small muted">{c.pct}%{c.next && ` · შემდეგი: ${c.next.title}`}</span>
+                    <span className="small muted">{c.published ? <>{c.pct}%{c.next && ` · შემდეგი: ${c.next.title}`}</> : "ტრენერი მასალას ამზადებს"}</span>
                   </div>
-                  <Link className="btn acc sm" href={c.next ? `/courses/${c.id}/lessons/${c.next.id}` : `/courses/${c.id}`}>გაგრძელება</Link>
+                  <Link className="btn acc sm" href={c.next ? `/courses/${c.id}/lessons/${c.next.id}` : `/courses/${c.id}`}>{c.published ? "გაგრძელება" : "ნახვა"}</Link>
                 </div>
               )) : <p className="muted">აქტიური კურსი არ გაქვს. აირჩიე ქვემოთ შემოთავაზებულებიდან.</p>}
             </div>
@@ -72,7 +74,7 @@ export default async function Plan() {
                   </Link>
                 ))}
               </div>
-              {!recs.length && <p className="muted small">ყველა კურსზე უკვე ჩარიცხული ხარ. 👏</p>}
+              {!recs.length && <p className="muted small">ახალი კურსი ჯერ არ არის: ყველაზე უკვე ჩარიცხული ხარ. 👏</p>}
             </div>
           </div>
           <div style={{ display: "grid", gap: 24, alignContent: "start" }}>

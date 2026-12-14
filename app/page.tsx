@@ -7,9 +7,7 @@ type Course = {
   hours: number;
   level: string;
   cover_color: string;
-  source: string;
   categories: { name: string } | null;
-  profiles: { full_name: string } | null;
   lessons: { id: string }[];
 };
 
@@ -23,27 +21,32 @@ export default async function Catalog({
 
   let query = supabase
     .from("courses")
-    .select("id, title, hours, level, cover_color, source, categories(name), profiles!courses_trainer_id_fkey(full_name), lessons(id)")
+    .select("id, title, hours, level, cover_color, categories(name), lessons(id)")
     .eq("published", true)
+    .eq("source", "lms") // the ERP's trainings are for their own group only
     .order("created_at", { ascending: false });
   if (q) query = query.ilike("title", `%${q}%`);
   if (cat) query = query.eq("category_id", Number(cat));
-  const [{ data: courses }, { data: cats }] = await Promise.all([
+  const [{ data: courses }, { data: cats }, { data: trainers }] = await Promise.all([
     query.returns<Course[]>(),
     supabase.from("categories").select("id, name").order("id"),
+    supabase.rpc("lms_course_trainers").returns<{ course_id: string; full_name: string }[]>(),
   ]);
+
+  const trainerOf = new Map(Array.isArray(trainers) ? trainers.map((t) => [t.course_id, t.full_name]) : []);
 
   // learner progress per course + courses to continue
   const progress = new Map<string, number>();
-  let resume: { id: string; title: string; cover_color: string; total: number }[] = [];
+  let resume: { id: string; title: string; cover_color: string; published: boolean; total: number }[] = [];
   if (profile) {
     const [{ data: done }, { data: enr }] = await Promise.all([
       supabase.from("lesson_progress").select("lesson_id, lessons(course_id)").eq("user_id", profile.id)
-        .returns<{ lesson_id: string; lessons: { course_id: string } }[]>(),
-      supabase.from("enrollments").select("courses(id, title, cover_color, lessons(id))").eq("user_id", profile.id).is("completed_at", null)
-        .returns<{ courses: { id: string; title: string; cover_color: string; lessons: { id: string }[] } }[]>(),
+        .returns<{ lesson_id: string; lessons: { course_id: string } | null }[]>(),
+      supabase.from("enrollments").select("courses!inner(id, title, cover_color, published, lessons(id))").eq("user_id", profile.id).is("completed_at", null)
+        .or("published.eq.true,and(source.eq.erp,erp_closed_at.is.null)", { referencedTable: "courses" })
+        .returns<{ courses: { id: string; title: string; cover_color: string; published: boolean; lessons: { id: string }[] } }[]>(),
     ]);
-    done?.forEach((d) => progress.set(d.lessons.course_id, (progress.get(d.lessons.course_id) ?? 0) + 1));
+    done?.forEach((d) => d.lessons && progress.set(d.lessons.course_id, (progress.get(d.lessons.course_id) ?? 0) + 1));
     resume = (enr ?? []).map((e) => ({ ...e.courses, total: e.courses.lessons.length })).slice(0, 3);
   }
   const href = (c: string) => `/?${new URLSearchParams({ ...(q && { q }), ...(c && { cat: c }) })}`;
@@ -59,7 +62,7 @@ export default async function Catalog({
               სერტიფიკატები და შენი პროგრესი ერთ სივრცეში.
             </p>
             {profile ? (
-              <p><b style={{ color: "#fff" }}>{profile.streak_days}</b> დღიანი სერია · <b style={{ color: "#fff" }}>{profile.xp}</b> XP</p>
+              <p><b style={{ color: "#fff" }}>{profile.streak_days}</b>-დღიანი სერია · <b style={{ color: "#fff" }}>{profile.xp}</b> XP</p>
             ) : (
               <div className="row" style={{ marginTop: 18 }}>
                 <Link href="/login?mode=register" className="btn acc">უფასო რეგისტრაცია</Link>
@@ -88,7 +91,7 @@ export default async function Catalog({
                       <span style={{ flex: 1 }}>
                         <b>{c.title}</b>
                         <span className="pb a" style={{ display: "block", margin: "8px 0 4px" }}><i style={{ width: `${pct}%` }} /></span>
-                        <span className="small muted">{pct}% გავლილია</span>
+                        <span className="small muted">{c.published ? `${pct}% გავლილია` : "ტრენერი მასალას ამზადებს"}</span>
                       </span>
                     </Link>
                   );
@@ -122,11 +125,10 @@ export default async function Catalog({
                   <div className="in">
                     <h3>{c.title}</h3>
                     <div className="meta">
-                      {c.profiles?.full_name && <span>{c.profiles.full_name}</span>}
+                      {trainerOf.get(c.id) && <span>{trainerOf.get(c.id)}</span>}
                       <span>{c.lessons.length} გაკვეთილი</span>
                       <span>{c.hours} სთ</span>
                       <span>{c.level}</span>
-                      {c.source === "erp" && <span className="tag">ERP</span>}
                     </div>
                     {progress.has(c.id) && (
                       <div style={{ marginTop: "auto" }}>

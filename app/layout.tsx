@@ -80,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>{children}</main>
-        <PwaRegister />
+        <PwaRegister user={profile?.id ?? null} />
         <footer>
           <div className="wrap row" style={{ justifyContent: "space-between" }}>
             <span>© {new Date().getFullYear()} Emofa LMS · ფინანსთა სამინისტროს აკადემია</span>

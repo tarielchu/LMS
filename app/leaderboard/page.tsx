@@ -26,7 +26,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
             </nav>
             <div className="stats" style={{ marginBottom: 18 }}>
               <div className="stat hi"><b>{myRank >= 0 ? `#${myRank + 1}` : "—"}</b><span>შენი ადგილი</span></div>
-              <div className="stat"><b>{profile?.streak_days ?? 0} 🔥</b><span>დღიანი სერია</span></div>
+              <div className="stat"><b>{profile?.streak_days ?? 0} 🔥</b><span>დღე ზედიზედ</span></div>
               <div className="stat"><b>{profile?.xp ?? 0}</b><span>სულ XP</span></div>
             </div>
             <div style={{ display: "grid", gap: 8 }}>

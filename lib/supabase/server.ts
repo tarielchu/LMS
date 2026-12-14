@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { dayOf } from "@/lib/format";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -27,8 +28,11 @@ export async function getMe() {
   if (!user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role, xp, streak_days")
+    .select("id, full_name, email, role, xp, streak_days, last_active_on")
     .eq("id", user.id)
     .single();
+  // the stored streak is counted again only at the next lesson: after a missed day it is already over
+  const yesterday = dayOf(new Date(Date.now() - 864e5).toISOString());
+  if (profile && (profile.last_active_on ?? "") < yesterday) profile.streak_days = 0;
   return { supabase, user, profile };
 }

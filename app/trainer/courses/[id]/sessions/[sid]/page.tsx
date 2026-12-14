@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { tbilisi } from "@/lib/cal";
+import AutoRefresh from "@/components/AutoRefresh";
 import { toggleAttendance } from "../../../../actions";
 
 // Shown on the classroom screen: QR + code for check-in, live attendance list.
@@ -12,7 +13,7 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
   const [{ data: s }, { data: code }, { data: learners }, { data: att }] = await Promise.all([
     supabase.from("course_sessions").select("id, title, starts_at, location, courses(title)").eq("id", sid).single<{ id: string; title: string; starts_at: string; location: string; courses: { title: string } }>(),
     supabase.rpc("session_code", { p_session: sid }),
-    supabase.from("enrollments").select("user_id, profiles(full_name, email)").eq("course_id", id).returns<{ user_id: string; profiles: { full_name: string; email: string } }[]>(),
+    supabase.from("enrollments").select("user_id, profiles(full_name, email)").eq("course_id", id).returns<{ user_id: string; profiles: { full_name: string; email: string } | null }[]>(),
     supabase.from("session_attendance").select("user_id").eq("session_id", sid),
   ]);
   if (!s || !code) notFound();
@@ -34,10 +35,11 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
           </div>
           <div className="pane">
             <h2>დასწრება · {here.size}/{learners?.length ?? 0}</h2>
-            <p className="small muted">გვერდის განახლებით ჩანს ახლად დადასტურებულები. ხელით მონიშვნაც შეგიძლია.</p>
+            <AutoRefresh seconds={5} />
+            <p className="small muted">სია თავისით განახლდება. ხელით მონიშვნაც შეგიძლია.</p>
             {learners?.map((l) => (
               <form key={l.user_id} action={toggleAttendance.bind(null, id, sid, l.user_id, !here.has(l.user_id))} className="row" style={{ justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                <span>{l.profiles.full_name || l.profiles.email}</span>
+                <span>{l.profiles?.full_name || l.profiles?.email || "—"}</span>
                 <button className={`sm ${here.has(l.user_id) ? "" : "ghost"}`}>{here.has(l.user_id) ? "✓ ესწრება" : "მონიშვნა"}</button>
               </form>
             ))}

@@ -8,7 +8,7 @@ export default async function Calendar() {
   const { supabase, user } = await getMe();
   const since = new Date(Date.now() - 3 * 3600e3).toISOString();
   const [{ data: sess }, { data: enr }] = await Promise.all([
-    supabase.from("course_sessions").select("id, title, starts_at, duration_min, location, course_id, courses(title)").gte("starts_at", since).order("starts_at").limit(100).returns<S[]>(),
+    supabase.from("course_sessions").select("id, title, starts_at, duration_min, location, course_id, courses!inner(title)").gte("starts_at", since).order("starts_at").limit(100).returns<S[]>(),
     user ? supabase.from("enrollments").select("course_id").eq("user_id", user.id) : Promise.resolve({ data: [] as { course_id: string }[] }),
   ]);
   const mine = new Set(enr?.map((e) => e.course_id));

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
+import { syncErp } from "@/lib/erp";
 
 async function admin() {
   const me = await getMe();
@@ -11,12 +12,24 @@ async function admin() {
 }
 const back = (path: string, err?: string | null) => {
   revalidatePath(path);
-  redirect(err ? `${path}?error=${encodeURIComponent(err)}` : path);
+  redirect(err ? `${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}` : path);
 };
+
+export async function syncFromErp() {
+  const { supabase } = await admin();
+  const { error } = await syncErp((args) => supabase.rpc("erp_sync", args));
+  back(error ? "/admin/erp" : "/admin/erp?ok=1", error);
+}
 
 export async function setRole(fd: FormData) {
   const { supabase } = await admin();
   const { error } = await supabase.rpc("admin_set_role", { p_user: String(fd.get("user")), p_role: String(fd.get("role")) });
+  back(String(fd.get("back") || "/admin/users"), error?.message);
+}
+
+export async function setName(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.rpc("admin_set_name", { p_user: String(fd.get("user")), p_name: String(fd.get("full_name") ?? "") });
   back(String(fd.get("back") || "/admin/users"), error?.message);
 }
 

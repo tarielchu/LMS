@@ -7,7 +7,8 @@ import { getMe } from "@/lib/supabase/server";
 export async function enroll(courseId: string) {
   const { supabase, user } = await getMe();
   if (!user) redirect(`/login?next=/courses/${courseId}`);
-  await supabase.from("enrollments").insert({ user_id: user.id, course_id: courseId });
+  const { error } = await supabase.from("enrollments").insert({ user_id: user.id, course_id: courseId });
+  if (error && error.code !== "23505") throw new Error(error.message);
   revalidatePath(`/courses/${courseId}`);
 }
 

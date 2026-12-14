@@ -37,7 +37,7 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
         <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap" }}>{c.body}</p>
         {(c.user_id === userId || isStaff) && (
           <form action={deleteComment.bind(null, courseId, c.id)} style={{ marginTop: 4 }}>
-            <button className="linkbtn" style={{ color: "var(--mute)" }}>წაშლა</button>
+            <SubmitButton className="linkbtn" style={{ color: "var(--mute)" }} confirm="წავშალო კომენტარი?">წაშლა</SubmitButton>
           </form>
         )}
         {!c.parent_id && (

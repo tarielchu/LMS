@@ -5,8 +5,14 @@ import { useEffect, useState } from "react";
 type BIP = Event & { prompt: () => Promise<void> };
 
 // Registers the service worker and offers "install app" where the browser supports it.
-export default function PwaRegister() {
+export default function PwaRegister({ user }: { user: string | null }) {
   const [evt, setEvt] = useState<BIP | null>(null);
+  // pages kept for offline reading belong to one person: forget them on sign-out or when someone else signs in
+  useEffect(() => {
+    if (localStorage.getItem("pwa-user") === (user ?? "")) return;
+    if ("caches" in window) void caches.delete("emofa-pages");
+    localStorage.setItem("pwa-user", user ?? "");
+  }, [user]);
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     const h = (e: Event) => { e.preventDefault(); if (!localStorage.getItem("pwa-dismissed")) setEvt(e as BIP); };
