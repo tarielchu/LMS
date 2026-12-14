@@ -20,6 +20,8 @@ export function authError(message: string) {
   if (/already (been )?registered|already exists/i.test(message)) return "ეს ელ. ფოსტა უკვე რეგისტრირებულია. შედი ან აღადგინე პაროლი.";
   if (/rate limit|too many|security purposes/i.test(message)) return "ძალიან ბევრი მცდელობა იყო. სცადე რამდენიმე წუთში.";
   if (/different from the old/i.test(message)) return "ახალი პაროლი ძველისგან უნდა განსხვავდებოდეს.";
+  // the e-mail could not be sent (no sender set, or the address is refused): not the person's mistake
+  if (/error sending|not authorized/i.test(message)) return "წერილი ვერ გაიგზავნა. სცადე ცოტა ხანში ან მოგვწერე.";
   if (/password/i.test(message)) return "პაროლი ძალიან მარტივია. აირჩიე მინიმუმ 8 სიმბოლო, ასოებითა და ციფრებით.";
   if (/email/i.test(message)) return "ელ. ფოსტის მისამართი არასწორია.";
   return "ვერ შესრულდა. სცადე თავიდან.";

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { LINK_KINDS, linkTarget } from "@/app/auth/confirm/kinds";
 
 // The site's first address. Once NEXT_PUBLIC_SITE_URL names another one, people are sent there: a confirmation or
 // password link works only on the address it was asked from, and printed QR codes still carry this one.
@@ -19,6 +20,16 @@ function newAddress(request: NextRequest) {
 export async function middleware(request: NextRequest) {
   const moved = newAddress(request);
   if (moved) return NextResponse.redirect(moved); // temporary (307): can be undone
+  // a letter asked by the testing site: Supabase opens its link and takes the person back there, as before (app/auth/confirm)
+  if (request.nextUrl.pathname === "/auth/confirm") {
+    const q = request.nextUrl.searchParams, type = q.get("type") ?? "", token = q.get("token_hash") ?? "";
+    const { elsewhere } = linkTarget(q.get("to") ?? "", request.headers.get("host") ?? "");
+    if (elsewhere && LINK_KINDS[type] && token) {
+      const verify = new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/verify`);
+      verify.search = new URLSearchParams({ token, type, redirect_to: elsewhere }).toString();
+      return NextResponse.redirect(verify);
+    }
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
