@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
+import { Empty } from "@/components/Cards";
 
+export const metadata: Metadata = { title: "რეიტინგი" };
 type Row = { id: string; full_name: string; xp: number };
 
 export default async function Leaderboard({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
@@ -11,37 +14,37 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
     : null;
   const max = Number(rows?.[0]?.xp) || 1;
   const myRank = rows ? rows.findIndex((r) => r.id === user?.id) : -1;
-  const medal = ["🥇", "🥈", "🥉"];
   return (
     <section className="band">
-      <div className="wrap" style={{ maxWidth: 820 }}>
-        <h1>ლიდერბორდი</h1>
+      <div className="wrap narrow">
+        <h1 style={{ margin: 0 }}>რეიტინგი</h1>
         {!user ? (
-          <div className="empty"><p>ლიდერბორდის სანახავად შედი სისტემაში.</p><Link className="btn" href="/login?next=/leaderboard">შესვლა</Link></div>
+          <div style={{ marginTop: 20 }}><Empty title="რეიტინგს შესვლის შემდეგ ნახავ"><Link className="btn" href="/login?next=/leaderboard">შესვლა</Link></Empty></div>
         ) : (
           <>
-            <nav className="tabs">
-              <Link href="/leaderboard?t=week" className={t !== "all" ? "on" : ""}>ეს კვირა</Link>
-              <Link href="/leaderboard?t=all" className={t === "all" ? "on" : ""}>ყველა დრო</Link>
+            <nav className="tabs" aria-label="პერიოდი">
+              <Link href="/leaderboard" className={t !== "all" ? "on" : ""} aria-current={t !== "all" ? "page" : undefined}>ეს კვირა</Link>
+              <Link href="/leaderboard?t=all" className={t === "all" ? "on" : ""} aria-current={t === "all" ? "page" : undefined}>ყველა დრო</Link>
             </nav>
-            <div className="stats" style={{ marginBottom: 18 }}>
-              <div className="stat hi"><b>{myRank >= 0 ? `#${myRank + 1}` : "—"}</b><span>შენი ადგილი</span></div>
-              <div className="stat"><b>{profile?.streak_days ?? 0} 🔥</b><span>დღე ზედიზედ</span></div>
+            <div className="stats" style={{ marginBottom: 22 }}>
+              <div className="stat hi"><b>{myRank >= 0 ? myRank + 1 : "—"}</b><span>შენი ადგილი</span></div>
+              <div className="stat"><b>{profile?.streak_days ?? 0}</b><span>დღე ზედიზედ</span></div>
               <div className="stat"><b>{profile?.xp ?? 0}</b><span>სულ XP</span></div>
             </div>
-            <div style={{ display: "grid", gap: 8 }}>
-              {rows?.map((r, i) => (
-                <div key={r.id} className="pane row" style={{ padding: "10px 14px", borderColor: r.id === user.id ? "var(--blue)" : undefined, borderWidth: r.id === user.id ? 2 : 1 }}>
-                  <b style={{ width: 32, textAlign: "center", fontSize: i < 3 ? 22 : 16 }}>{medal[i] ?? i + 1}</b>
-                  <div style={{ flex: 1 }}>
-                    <b>{r.full_name || "მსმენელი"}</b>{r.id === user.id && <span className="role-badge">შენ</span>}
-                    <div className="pb" style={{ marginTop: 6 }}><i style={{ width: `${(100 * Number(r.xp)) / max}%` }} /></div>
+            {rows?.length ? (
+              <div className="pane list">
+                {rows.map((r, i) => (
+                  <div key={r.id} className={r.id === user.id ? "me" : ""}>
+                    <span className={`rank r${i + 1}`}>{i + 1}</span>
+                    <span className="grow">
+                      <b>{r.full_name || "მსმენელი"}</b>{r.id === user.id && <span className="role-badge">შენ</span>}
+                      <span className="pb" style={{ display: "block", marginTop: 6 }}><i style={{ width: `${(100 * Number(r.xp)) / max}%` }} /></span>
+                    </span>
+                    <b className="num" style={{ minWidth: 72, textAlign: "end" }}>{r.xp} XP</b>
                   </div>
-                  <b>{r.xp} XP</b>
-                </div>
-              ))}
-              {!rows?.length && <div className="empty">{t === "all" ? "ჯერ არავის დაუგროვებია XP." : "ამ კვირაში ჯერ აქტივობა არ ყოფილა. დაიწყე და პირველი იქნები!"}</div>}
-            </div>
+                ))}
+              </div>
+            ) : <Empty title={t === "all" ? "ქულა ჯერ არავის დაუგროვებია" : "ამ კვირაში ჯერ არავის უსწავლია"}><Link className="btn" href="/">სწავლის დაწყება</Link></Empty>}
           </>
         )}
       </div>

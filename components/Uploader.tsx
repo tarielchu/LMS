@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Icon from "@/components/Icon";
 import { createClient } from "@/lib/supabase/client";
 
 // Uploads straight from the browser to Supabase Storage (no size limit from the web server),
@@ -42,7 +43,7 @@ export default function Uploader({ folder, accept, multiple, label, onUploaded }
       >
         <input ref={input} type="file" accept={accept} multiple={multiple} disabled={!!busy}
           onChange={(e) => e.target.files?.length && send(e.target.files)} className="sr" />
-        <span style={{ fontSize: 26 }} aria-hidden>⬆</span>
+        <Icon n="up" size={26} />
         <span>{busy ?? label}</span>
         <span className="small muted">ან გადმოათრიე ფაილი აქ</span>
       </label>

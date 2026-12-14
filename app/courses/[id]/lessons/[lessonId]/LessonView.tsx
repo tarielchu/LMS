@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { completeLesson, submitQuiz, startExam } from "../../actions";
 import VideoPlayer from "./VideoPlayer";
+import Icon from "@/components/Icon";
 
 type Lesson = { id: string; title: string; kind: string; body: string; video_url: string | null; pass_pct: number; quiz_role?: string | null };
 type Q = { id: string; prompt: string; options: string[] };
+
+const LETTERS = ["ა", "ბ", "გ", "დ", "ე", "ვ", "ზ", "თ"];
 
 // YouTube / Vimeo links become embeds; anything else plays in a <video> tag.
 function embedUrl(url: string) {
@@ -18,9 +21,9 @@ function embedUrl(url: string) {
   return null;
 }
 
-export default function LessonView({ lesson, questions, done, nextHref, prevHref = null, preview = false, staff = false, result = null }: {
+export default function LessonView({ lesson, questions, done, nextHref, prevHref = null, preview = false, staff = false, result = null, last = false }: {
   lesson: Lesson; questions: Q[]; done: boolean; nextHref: string; prevHref?: string | null; preview?: boolean;
-  staff?: boolean; result?: { pct: number; passed: boolean } | null;
+  staff?: boolean; result?: { pct: number; passed: boolean } | null; last?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -38,6 +41,18 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     router.refresh();
   };
 
+  const note = msg && <div className={`notice ${msg.bad ? "bad" : "ok"}`} role="status">{msg.text}</div>;
+  // the step bar: back, the lesson's own action, on
+  const steps = (action: React.ReactNode, on = true) => (
+    <div className="step">
+      {prevHref && <Link className="btn ghost" href={prevHref}><Icon n="left" size={18} />წინა</Link>}
+      {action}
+      {done && <span className="tag ok"><Icon n="check" size={15} />გავლილია</span>}
+      {on && !preview && <Link className={done || staff || (msg && !msg.bad) ? "btn push" : "btn ghost push"} href={nextHref}>{last ? "კურსის გვერდი" : "შემდეგი"}<Icon n="right" size={18} /></Link>}
+    </div>
+  );
+  const mark = (label: string) => !done && !preview && !staff && <button disabled={pending} onClick={finish}>{pending ? <span className="spin" aria-hidden /> : <Icon n="check" size={18} />}{label}</button>;
+
   const finish = () => start(async () => report(await completeLesson(lesson.id)));
 
   if (lesson.kind === "video") {
@@ -48,10 +63,11 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
         <div className="player">
           {emb ? <iframe src={emb} allow="fullscreen; picture-in-picture" title={lesson.title} />
             : null}
-          {!emb && !lesson.video_url && <p style={{ color: "#fff", padding: 20 }}>ვიდეო ჯერ არ არის ატვირთული.</p>}
+          {!emb && !lesson.video_url && <div className="none">ვიდეო ჯერ არ არის ატვირთული.</div>}
         </div>}
-        {lesson.body && <p style={{ whiteSpace: "pre-wrap" }}>{lesson.body}</p>}
-        <Footer done={done} pending={pending} onDone={finish} label="ვიდეო ვნახე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} staff={staff} />
+        {lesson.body && <p style={{ whiteSpace: "pre-wrap", maxWidth: "70ch" }}>{lesson.body}</p>}
+        {note}
+        {steps(mark("ვიდეო ვნახე"))}
       </div>
     );
   }
@@ -59,8 +75,9 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
   if (lesson.kind === "reading") {
     return (
       <div>
-        <article className="pane" style={{ whiteSpace: "pre-wrap", maxWidth: "75ch" }}>{lesson.body}</article>
-        <Footer done={done} pending={pending} onDone={finish} label="წავიკითხე" msg={msg} nextHref={nextHref} prevHref={prevHref} preview={preview} staff={staff} />
+        <article className="pane read"><div>{lesson.body}</div></article>
+        {note}
+        {steps(mark("წავიკითხე"))}
       </div>
     );
   }
@@ -68,80 +85,65 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
   if (lesson.kind === "exam") {
     const testingUrl = process.env.NEXT_PUBLIC_TESTING_URL;
     return (
-      <div className="pane">
-        <p>ეს არის ოფიციალური გამოცდა ტესტირების პლატფორმაზე. მიიღე პირადი კოდი, შედი პლატფორმაზე და შეიყვანე იგი. შედეგი ავტომატურად დაბრუნდება შენს პროფილში.</p>
-        {result && !done && <div className="notice">ბოლო შედეგი: <b>{result.pct}%</b>. {result.passed ? "" : "გამოცდა ჯერ ჩაბარებული არ არის, ან ღია პასუხები ჯერ არ შეფასებულა."}</div>}
-        {done ? <div className="notice ok">გამოცდა ჩაბარებულია{result ? `: ${result.pct}%` : ""}.</div> : staff ? null : code ? (
-          <div className="notice">
-            შენი კოდი: <b style={{ fontSize: 22, letterSpacing: 1 }}>{code}</b>
-            {testingUrl && <div style={{ marginTop: 10 }}><a className="btn acc" href={testingUrl} target="_blank" rel="noreferrer">ტესტირების პლატფორმის გახსნა</a></div>}
-          </div>
-        ) : (
-          <button className="acc" disabled={pending} onClick={() => start(async () => {
-            const r = await startExam(lesson.id);
-            if ("code" in r && r.code) setCode(r.code); else setMsg({ text: r.error ?? "შეცდომა", bad: true });
-          })}>გამოცდის კოდის მიღება</button>
-        )}
-        {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
-        <div className="row" style={{ marginTop: 14 }}>
-          {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
-          <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>
+      <div>
+        <div className="pane">
+          <p>ოფიციალური გამოცდა ტესტირების პლატფორმაზე ტარდება. აიღე პირადი კოდი, გახსენი პლატფორმა და კოდი იქ ჩაწერე. შედეგი აქ თავისით დაბრუნდება.</p>
+          {result && !done && <div className="notice">ბოლო შედეგი: <b>{result.pct}%</b>. {result.passed ? "" : "გამოცდა ჯერ ჩაბარებული არ არის, ან ღია პასუხები ჯერ არ შეფასებულა."}</div>}
+          {done ? <div className="notice ok">გამოცდა ჩაბარებულია{result ? `: ${result.pct}%` : ""}.</div> : staff ? null : code ? (
+            <div className="notice" role="status">
+              <span className="small">შენი კოდი</span>
+              <b className="code">{code}</b>
+              {testingUrl && <a className="btn" style={{ marginTop: 10 }} href={testingUrl} target="_blank" rel="noreferrer">ტესტირების პლატფორმის გახსნა<Icon n="open" size={18} /></a>}
+            </div>
+          ) : (
+            <button disabled={pending} onClick={() => start(async () => {
+              const r = await startExam(lesson.id);
+              if ("code" in r && r.code) setCode(r.code); else setMsg({ text: r.error ?? "კოდი ვერ გაიცა. სცადე თავიდან.", bad: true });
+            })}>{pending && <span className="spin" aria-hidden />}გამოცდის კოდის მიღება</button>
+          )}
+          {note}
         </div>
+        {steps(null)}
       </div>
     );
   }
 
   // quiz
   if (!questions.length) return <div className="pane"><p className="muted">ტრენერს ამ ქვიზში კითხვები ჯერ არ დაუმატებია.</p></div>;
-  const ready = answers.every((a) => a >= 0);
+  const left = answers.filter((a) => a < 0).length, over = done || staff || !!(msg && !msg.bad);
   return (
-    <div className="pane">
-      <p className="muted small">
-        {lesson.quiz_role === "pre" ? "საწყისი ტესტი: ზომავს შენს ცოდნას კურსის დაწყებამდე. შედეგი არ მოქმედებს გავლაზე, უბრალოდ უპასუხე როგორც იცი."
-          : `${questions.length} კითხვა · გამსვლელი ზღვარი ${lesson.pass_pct}%.`}
-      </p>
-      <div className="pb" style={{ marginBottom: 8 }}><i style={{ width: `${(100 * answers.filter((a) => a >= 0).length) / (questions.length || 1)}%` }} /></div>
-      {questions.map((q, k) => (
-        <div key={q.id} style={{ margin: "18px 0" }}>
-          <b>{k + 1}. {q.prompt}</b>
-          {q.options.map((o, j) => (
-            <button key={j} type="button"
-              className={`opt ${answers[k] === j ? "sel" : ""} ${correct && correct[k] === j ? "ok" : ""}`}
-              aria-pressed={answers[k] === j}
-              onClick={() => { setCorrect(null); setAnswers((a) => a.map((x, i) => (i === k ? j : x))); }}>
-              {o}
-            </button>
-          ))}
-        </div>
-      ))}
-      {!ready && !staff && <p className="small muted">პასუხების გასაგზავნად უპასუხე ყველა კითხვას. დარჩა {answers.filter((a) => a < 0).length}.</p>}
-      {!staff && <button className="acc" disabled={!ready || pending} onClick={() => start(async () => {
-        const r = await submitQuiz(lesson.id, answers);
-        if ("correct" in r && r.correct) setCorrect(r.correct);
-        report(r);
-      })}>{pending && <span className="spin" aria-hidden />}პასუხების გაგზავნა</button>}
-      {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
-      <div className="row" style={{ marginTop: 14 }}>
-        {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
-        {(done || staff || (msg && !msg.bad)) && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
+    <div>
+      <div className="pane">
+        <p className="muted small">
+          {lesson.quiz_role === "pre" ? "საწყისი ტესტი ზომავს, რა იცი კურსის დაწყებამდე. შედეგი გავლაზე არ მოქმედებს, უპასუხე როგორც იცი."
+            : `${questions.length} კითხვა. გამსვლელი ზღვარი ${lesson.pass_pct}%.`}
+        </p>
+        {questions.map((q, k) => (
+          <div key={q.id} className="q" role="group" aria-labelledby={`q${k}`}>
+            <b id={`q${k}`}>{k + 1}. {q.prompt}</b>
+            {q.options.map((o, j) => (
+              <button key={j} type="button"
+                className={`opt ${answers[k] === j ? "sel" : ""} ${correct && correct[k] === j ? "ok" : ""}`}
+                aria-pressed={answers[k] === j}
+                onClick={() => { setCorrect(null); setAnswers((a) => a.map((x, i) => (i === k ? j : x))); }}>
+                <span className="k" aria-hidden>{LETTERS[j] ?? j + 1}</span>{o}
+              </button>
+            ))}
+          </div>
+        ))}
+        {note}
+        {!staff && (
+          <div className="row">
+            <button disabled={left > 0 || pending} onClick={() => start(async () => {
+              const r = await submitQuiz(lesson.id, answers);
+              if ("correct" in r && r.correct) setCorrect(r.correct);
+              report(r);
+            })}>{pending && <span className="spin" aria-hidden />}პასუხების გაგზავნა</button>
+            {left > 0 && <span className="small muted">უპასუხოდ დარჩა {left} კითხვა.</span>}
+          </div>
+        )}
       </div>
-    </div>
-  );
-}
-
-function Footer({ done, pending, onDone, label, msg, nextHref, prevHref, preview, staff }: {
-  done: boolean; pending: boolean; onDone: () => void; label: string;
-  msg: { text: string; bad?: boolean } | null; nextHref: string; prevHref: string | null; preview: boolean; staff: boolean;
-}) {
-  return (
-    <div style={{ marginTop: 16 }}>
-      <div className="row">
-        {prevHref && <Link className="btn ghost" href={prevHref}>← წინა</Link>}
-        {!done && !preview && !staff && <button className="acc" disabled={pending} onClick={onDone}>{pending && <span className="spin" aria-hidden />}{label} ✓</button>}
-        {done && <span className="tag">✓ გავლილია</span>}
-        {!preview && <Link className="btn ghost" href={nextHref}>შემდეგი →</Link>}
-      </div>
-      {msg && <div className={`notice ${msg.bad ? "bad" : ""}`}>{msg.text}</div>}
+      {steps(null, over)}
     </div>
   );
 }

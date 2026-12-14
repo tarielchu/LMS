@@ -5,9 +5,9 @@ export default function CourseNotFound() {
   return (
     <section className="band">
       <div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)" }}>კურსი ვერ მოიძებნა ან მხოლოდ თავისი ჯგუფისთვისაა</p>
+        <p className="lead">კურსი ვერ მოიძებნა ან მხოლოდ თავისი ჯგუფისთვისაა</p>
         <p>თუ აკადემიის ტრენინგზე ხარ ჩაწერილი, შედი იმ ელფოსტით, რომელიც აკადემიას მიეცი. თუ ელფოსტა შეიცვალა, მიმართე ტრენინგის კოორდინატორს.</p>
-        <Link href="/" className="btn">კატალოგზე დაბრუნება</Link>
+        <Link href="/catalog" className="btn">კატალოგზე დაბრუნება</Link>
       </div>
     </section>
   );

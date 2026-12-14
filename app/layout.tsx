@@ -2,38 +2,50 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { level } from "@/lib/format";
-import Nav from "@/components/Nav";
+import Nav, { TabBar, type NavItem } from "@/components/Nav";
+import Icon from "@/components/Icon";
 import ThemePicker, { themeInit } from "@/components/ThemePicker";
 import PwaRegister from "@/components/PwaRegister";
 import { signOut } from "./login/actions";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Emofa LMS",
-  description: "ონლაინ სწავლების პლატფორმა",
+  title: { default: "Emofa LMS", template: "%s · Emofa LMS" },
+  description: "ფინანსთა სამინისტროს აკადემიის ონლაინ სწავლების პლატფორმა",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Emofa LMS", statusBarStyle: "black-translucent" },
 };
 
-export const viewport = { themeColor: "#141f3d", width: "device-width", initialScale: 1 };
+export const viewport = { themeColor: "#131e3f", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await getMe();
   const isTrainer = profile?.role === "trainer" || profile?.role === "admin";
-  const links: [string, string][] = [["/", "კატალოგი"]];
-  if (profile) links.push(["/plan", "ჩემი გეგმა"]);
-  links.push(["/calendar", "კალენდარი"], ["/library", "ბიბლიოთეკა"]);
-  links.push(["/leaderboard", "ლიდერბორდი"]);
-  if (isTrainer) links.push(["/trainer", "ტრენერი"]);
-  if (profile?.role === "admin") links.push(["/admin", "ადმინი"]);
+  const links: NavItem[] = [
+    ...(profile ? [["/", "მთავარი", "home"] as NavItem] : []),
+    ["/catalog", "კატალოგი", "compass"],
+    ["/calendar", "კალენდარი", "calendar"],
+    ["/library", "ბიბლიოთეკა", "library"],
+    ["/leaderboard", "რეიტინგი", "rank"],
+    ...(isTrainer ? [["/trainer", "ტრენერი", "teach"] as NavItem] : []),
+    ...(profile?.role === "admin" ? [["/admin", "ადმინი", "gear"] as NavItem] : []),
+  ];
+  const tabs: NavItem[] = [
+    ["/", "მთავარი", "home"],
+    ["/catalog", "კატალოგი", "compass"],
+    ["/calendar", "კალენდარი", "calendar"],
+    ["/library", "ბიბლიოთეკა", "library"],
+    profile ? ["/profile", "პროფილი", "user"] : ["/login", "შესვლა", "user"],
+  ];
   return (
     <html lang="ka" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -41,15 +53,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="top">
           <div className="wrap">
             <Link href="/" className="logo">
-              <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden>
-                <rect width="34" height="34" rx="9" fill="var(--blue)" />
-                <path d="M8 12h18M8 17h12M8 22h16" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-                <circle cx="26" cy="22" r="4" fill="var(--acc)" />
-              </svg>
-              Emofa LMS
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/emblem.png" width={38} height={38} alt="" />
+              <span><b>Emofa LMS</b><small>ფინანსთა სამინისტროს აკადემია</small></span>
             </Link>
             <Nav links={links} />
-            <div className="row" style={{ marginInlineStart: "auto" }}>
+            <div className="hd-side">
               <ThemePicker />
               {profile ? (
                 <>
@@ -61,20 +70,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <div className="pop">
                       <div style={{ padding: "4px 12px 8px" }}>
                         <b>{profile.full_name || "მომხმარებელი"}</b>
-                        <div className="small muted">{profile.email}</div>
+                        <div className="small muted" style={{ overflowWrap: "anywhere" }}>{profile.email}</div>
                       </div>
                       <hr />
-                      <Link href="/profile">ჩემი პროფილი</Link>
-                      <Link href="/plan">ჩემი გეგმა</Link>
-                      {isTrainer && <Link href="/trainer">ტრენერის სივრცე</Link>}
-                      {profile.role === "admin" && <Link href="/admin">ადმინისტრირება</Link>}
+                      <Link href="/profile"><Icon n="user" />ჩემი პროფილი</Link>
+                      <Link href="/leaderboard"><Icon n="rank" />რეიტინგი</Link>
+                      {isTrainer && <Link href="/trainer"><Icon n="teach" />ტრენერის სივრცე</Link>}
+                      {profile.role === "admin" && <Link href="/admin"><Icon n="gear" />ადმინისტრირება</Link>}
                       <hr />
-                      <form action={signOut}><button className="item">გასვლა</button></form>
+                      <form action={signOut}><button className="item"><Icon n="out" />გასვლა</button></form>
                     </div>
                   </details>
                 </>
               ) : (
-                <Link href="/login" className="btn acc">შესვლა</Link>
+                <Link href="/login" className="btn light sm">შესვლა</Link>
               )}
             </div>
           </div>
@@ -82,11 +91,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main>{children}</main>
         <PwaRegister user={profile?.id ?? null} />
         <footer>
-          <div className="wrap row" style={{ justifyContent: "space-between" }}>
-            <span>© {new Date().getFullYear()} Emofa LMS · ფინანსთა სამინისტროს აკადემია</span>
-            <span className="row"><Link href="/">კატალოგი</Link><Link href="/leaderboard">ლიდერბორდი</Link></span>
+          <div className="wrap">
+            <span>© {new Date().getFullYear()} ფინანსთა სამინისტროს აკადემია</span>
+            <nav aria-label="ქვედა მენიუ">
+              <Link href="/catalog">კატალოგი</Link>
+              <Link href="/leaderboard">რეიტინგი</Link>
+              <a href="https://emofa.ge">ERP</a>
+            </nav>
           </div>
         </footer>
+        <TabBar items={tabs} />
       </body>
     </html>
   );

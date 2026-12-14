@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { dayOf } from "@/lib/format";
 
 export async function createClient() {
@@ -22,7 +23,8 @@ export async function createClient() {
   );
 }
 
-export async function getMe() {
+// asked by the layout and by the page: once for one request
+export const getMe = cache(async () => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { supabase, user: null, profile: null };
@@ -35,4 +37,4 @@ export async function getMe() {
   const yesterday = dayOf(new Date(Date.now() - 864e5).toISOString());
   if (profile && (profile.last_active_on ?? "") < yesterday) profile.streak_days = 0;
   return { supabase, user, profile };
-}
+});

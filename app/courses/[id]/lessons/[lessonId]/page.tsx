@@ -4,6 +4,9 @@ import { getMe } from "@/lib/supabase/server";
 import { KIND_LABEL } from "@/lib/format";
 import LessonView from "./LessonView";
 import Notes from "./Notes";
+import Icon from "@/components/Icon";
+import LessonList, { freeLook } from "@/components/LessonList";
+import { Path } from "@/components/Bars";
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
   const { id, lessonId } = await params;
@@ -23,7 +26,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (!course.published && !isStaff) {
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p style={{ fontWeight: 700, color: "var(--ink)" }}>კურსი დროებით დახურულია. შენი პროგრესი შენახულია.</p>
+        <p className="lead">კურსი დროებით დახურულია. შენი პროგრესი შენახულია.</p>
         <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
       </div></section>
     );
@@ -32,8 +35,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     if (!user) redirect(`/login?next=${encodeURIComponent(`/courses/${id}/lessons/${lessonId}`)}`);
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p style={{ fontWeight: 700, color: "var(--ink)" }}>ამ გაკვეთილის სანახავად ჩაირიცხე კურსზე.</p>
-        <Link className="btn acc" href={`/courses/${id}`}>კურსის გვერდი</Link>
+        <p className="lead">ამ გაკვეთილის სანახავად ჩაირიცხე კურსზე.</p>
+        <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
       </div></section>
     );
   }
@@ -61,18 +64,17 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const idx = lessons.findIndex((l) => l.id === lessonId);
   const next = lessons[idx + 1];
   const prev = lessons[idx - 1];
-  const pct = Math.round((100 * done.size) / (lessons.length || 1));
 
   return (
     <section className="band">
       <div className="wrap two">
         <div>
-          <Link href={`/courses/${id}`} className="small muted">← კურსის გვერდი</Link>
-          <div className="small muted" style={{ marginTop: 10 }}>გაკვეთილი {idx + 1} / {lessons.length} · {KIND_LABEL[lesson.kind]} · {lesson.duration_min} წთ</div>
-          <h1 style={{ marginTop: 4 }}>{lesson.title}</h1>
+          <Link href={`/courses/${id}`} className="back"><Icon n="left" size={18} />{course.title}</Link>
+          <h1 style={{ margin: "10px 0 4px" }}>{lesson.title}</h1>
+          <p className="small muted" style={{ margin: "0 0 18px" }}>გაკვეთილი {idx + 1} / {lessons.length} · {KIND_LABEL[lesson.kind]}, {lesson.duration_min} წთ</p>
           {preview && (
             <div className="notice">
-              ეს უფასო პრევიუა. სრული კურსისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხე</b></Link>.
+              ამ გაკვეთილს უფასოდ ნახულობ. სრული კურსისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხე</b></Link>.
             </div>
           )}
           {isStaff && !enr && <div className="notice">ასე ხედავს გაკვეთილს მსმენელი. შენი პროგრესი არ აღირიცხება.</div>}
@@ -86,26 +88,15 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
             preview={preview}
             prevHref={prev ? `/courses/${id}/lessons/${prev.id}` : null}
             nextHref={next ? `/courses/${id}/lessons/${next.id}` : `/courses/${id}`}
+            last={!next}
           />
         </div>
-        <aside style={{ display: "grid", gap: 18, alignContent: "start" }}>
-          <div className="pane">
-            <h3>პროგრამა</h3>
-            {enr && <div className="pb" style={{ margin: "8px 0 10px" }}><i style={{ width: `${pct}%` }} /></div>}
-            <ul className="lessons">
-              {lessons.map((l, i) => {
-                const open = !!enr || isStaff || (l.is_preview && l.kind !== "quiz" && l.kind !== "exam");
-                return (
-                  <li key={l.id}>
-                    <Link href={open ? `/courses/${id}/lessons/${l.id}` : `/courses/${id}`} className={l.id === lessonId ? "on" : ""}>
-                      <span className={`dot ${done.has(l.id) ? "d" : ""}`}>{done.has(l.id) ? "✓" : open ? i + 1 : "🔒"}</span>
-                      <span>{l.title}<br /><span className="small muted">{KIND_LABEL[l.kind]} · {l.duration_min} წთ</span></span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+        <aside className="stack">
+          <details className="pane fold" open>
+            <summary>პროგრამა<Icon n="down" /></summary>
+            {enr && <div style={{ margin: "0 0 12px" }}><Path total={lessons.length} done={done.size} /></div>}
+            <LessonList course={id} lessons={lessons} done={done} now={lessonId} open={(l) => !!enr || isStaff || freeLook(l)} />
+          </details>
           {enr && <Notes key={lessonId} lessonId={lessonId} initial={note?.body ?? ""} />}
         </aside>
       </div>

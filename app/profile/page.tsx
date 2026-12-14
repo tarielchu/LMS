@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { fmtDate, level, XP_PER_LEVEL } from "@/lib/format";
 import SubmitButton from "@/components/SubmitButton";
+import Icon, { type IconName } from "@/components/Icon";
+import { Path, Ring } from "@/components/Bars";
 import { signOut } from "../login/actions";
 import { saveMyName } from "./actions";
 
@@ -23,109 +25,113 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
   const certOf = new Map(certs?.map((c) => [c.course_id, c.code]));
   const into = profile.xp % XP_PER_LEVEL;
   const perfect = prog?.some((p) => p.score_pct === 100);
-  const badges = [
-    ["პირველი ნაბიჯი", "პირველი გაკვეთილი", (prog?.length ?? 0) > 0, "#0c69b7"],
-    ["ფინიშერი", "პირველი კურსი დასრულდა", finished.length > 0, "#ff5a2e"],
-    ["ქვიზის ოსტატი", "ქვიზი 100%-ით", !!perfect, "#6b4fd8"],
-    ["კვირის სერია", "7 დღე ზედიზედ", profile.streak_days >= 7, "#0e8f7e"],
-    ["მკვლევარი", "3 კურსზე ჩარიცხვა", (enr?.length ?? 0) >= 3, "#d9467a"],
-    ["ექსპერტი", "5 დასრულებული კურსი", finished.length >= 5, "#0b1f44"],
-  ] as const;
+  const badges: [string, string, boolean, IconName][] = [
+    ["პირველი ნაბიჯი", "პირველი გაკვეთილი", (prog?.length ?? 0) > 0, "play"],
+    ["ფინიშერი", "პირველი კურსი დასრულდა", finished.length > 0, "cert"],
+    ["ქვიზის ოსტატი", "ქვიზი 100%-ით", !!perfect, "target"],
+    ["კვირის სერია", "7 დღე ზედიზედ", profile.streak_days >= 7, "flame"],
+    ["მკვლევარი", "3 კურსზე ჩარიცხვა", (enr?.length ?? 0) >= 3, "compass"],
+    ["ექსპერტი", "5 დასრულებული კურსი", finished.length >= 5, "star"],
+  ];
 
   return (
     <>
       <section className="band hero">
-        <div className="wrap row" style={{ gap: 24 }}>
-          <div className="av" style={{ width: 88, height: 88, fontSize: 34 }}>{(profile.full_name || "?").slice(0, 1)}</div>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ margin: 0 }}>{profile.full_name}</h1>
-            <div style={{ color: "#c9d6f2" }}>{({ learner: "მსმენელი", trainer: "ტრენერი", admin: "ადმინისტრატორი" } as Record<string, string>)[profile.role]} · {profile.email}</div>
-            <div style={{ maxWidth: 420 }}>
-              <div className="pb a" style={{ background: "#ffffff26", height: 12, margin: "8px 0 4px" }}><i style={{ width: `${(100 * into) / XP_PER_LEVEL}%` }} /></div>
-              <span className="small" style={{ color: "#c9d6f2" }}>დონე {level(profile.xp)} · შემდეგ დონემდე {XP_PER_LEVEL - into} XP</span>
+        <Ring />
+        <div className="wrap hello">
+          <div className="row" style={{ gap: 20, flexWrap: "nowrap" }}>
+            <div className="av" style={{ width: 76, height: 76, fontSize: 30 }}>{(profile.full_name || "?").slice(0, 1)}</div>
+            <div>
+              <h1 style={{ margin: 0 }}>{profile.full_name || "მომხმარებელი"}</h1>
+              <p style={{ overflowWrap: "anywhere" }}>{({ learner: "მსმენელი", trainer: "ტრენერი", admin: "ადმინისტრატორი" } as Record<string, string>)[profile.role]} · {profile.email}</p>
+              <div style={{ maxWidth: 380, marginTop: 12 }}>
+                <div className="pb"><i style={{ width: `${(100 * into) / XP_PER_LEVEL}%` }} /></div>
+                <span className="small">დონე {level(profile.xp)}, შემდეგამდე {XP_PER_LEVEL - into} XP</span>
+              </div>
             </div>
           </div>
-          <div className="row" style={{ gap: 28 }}>
-            <div><b style={{ fontSize: 32 }}>{profile.xp}</b><div className="small">XP</div></div>
-            <div><b style={{ fontSize: 32 }}>{profile.streak_days}</b><div className="small">დღის სერია</div></div>
-            <div><b style={{ fontSize: 32 }}>{certs?.length ?? 0}</b><div className="small">სერტიფიკატი</div></div>
+          <div className="glass">
+            <div><b>{profile.xp}</b><span>XP</span></div>
+            <div><b>{profile.streak_days}</b><span>დღე ზედიზედ</span></div>
+            <div><b>{certs?.length ?? 0}</b><span>სერტიფიკატი</span></div>
           </div>
         </div>
       </section>
       <section className="band">
         <div className="wrap two">
-          <div style={{ display: "grid", gap: 24 }}>
+          <div className="stack">
             <div className="pane">
-              <h2>გავლილი ტრენინგები</h2>
-              <div className="scroll">
-                <table>
-                  <thead><tr><th>ტრენინგი</th><th>წყარო</th><th>დასრულდა</th><th>სერტიფიკატი</th></tr></thead>
-                  <tbody>
-                    {finished.map((e) => (
-                      <tr key={e.course_id}>
-                        <td><Link href={`/courses/${e.course_id}`}>{e.courses.title}</Link></td>
-                        <td><span className="tag">{e.courses.source === "erp" ? "აკადემია" : "LMS"}</span></td>
-                        <td>{fmtDate(e.completed_at)}</td>
-                        <td>{certOf.get(e.course_id) ? <Link href={`/verify/${certOf.get(e.course_id)}`}>{certOf.get(e.course_id)}</Link> : e.courses.source === "erp" ? <span className="small muted">აკადემია გასცემს</span> : "—"}</td>
-                      </tr>
-                    ))}
-                    {!finished.length && <tr><td colSpan={4} className="muted">ჯერ არცერთი ტრენინგი არ დასრულებულა.</td></tr>}
-                  </tbody>
-                </table>
-              </div>
+              <h2>მიმდინარე კურსები</h2>
+              {active.length ? (
+                <div className="list">
+                  {active.map((e) => {
+                    const n = e.courses.lessons.length, d = e.courses.lessons.filter((l) => doneIds.has(l.id)).length;
+                    return (
+                      <Link key={e.course_id} href={`/courses/${e.course_id}`}>
+                        <span className="grow">
+                          <b>{e.courses.title}</b>
+                          <span style={{ display: "block", margin: "8px 0 4px" }}><Path total={n} done={d} /></span>
+                          <span className="small muted">გავლილია {d} / {n}</span>
+                        </span>
+                        <Icon n="right" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : <p className="muted">აქტიური კურსი არ გაქვს. აირჩიე <Link href="/catalog">კატალოგში</Link>.</p>}
             </div>
             <div className="pane">
-              <h2>მიმდინარე</h2>
-              {active.map((e) => {
-                const n = e.courses.lessons.length || 1;
-                const pct = Math.round((100 * e.courses.lessons.filter((l) => doneIds.has(l.id)).length) / n);
-                return (
-                  <Link key={e.course_id} href={`/courses/${e.course_id}`} style={{ display: "block", textDecoration: "none", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
-                    <b>{e.courses.title}</b>
-                    <div className="pb a" style={{ margin: "8px 0 4px" }}><i style={{ width: `${pct}%` }} /></div>
-                    <span className="small muted">{pct}%</span>
-                  </Link>
-                );
-              })}
-              {!active.length && <p className="muted">აქტიური კურსი არ გაქვს. <Link href="/">კატალოგი</Link></p>}
+              <h2>დასრულებული</h2>
+              {finished.length ? (
+                <div className="list">
+                  {finished.map((e) => {
+                    const code = certOf.get(e.course_id);
+                    return (
+                      <div key={e.course_id} style={{ flexWrap: "wrap" }}>
+                        <span className="dot d"><Icon n="check" size={17} /></span>
+                        <span className="grow" style={{ flexBasis: 200 }}>
+                          <Link href={`/courses/${e.course_id}`} style={{ textDecoration: "none" }}><b>{e.courses.title}</b></Link>
+                          <span className="small muted" style={{ display: "block" }}>{fmtDate(e.completed_at)}{e.courses.source === "erp" && " · აკადემიის ტრენინგი"}</span>
+                        </span>
+                        {code ? <Link className="btn ghost sm" href={`/verify/${code}`}><Icon n="cert" size={17} />სერტიფიკატი</Link> : e.courses.source === "erp" && <span className="small muted">სერტიფიკატს აკადემია გასცემს</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : <p className="muted">დასრულებული კურსი ჯერ არ გაქვს.</p>}
             </div>
-          </div>
-          <div style={{ display: "grid", gap: 24 }}>
             <div className="pane">
               <h2>მიღწევები</h2>
               <div className="badges">
-                {badges.map(([name, hint, on, col]) => (
-                  <div key={name} className={`badge ${on ? "" : "off"}`} title={hint}>
-                    <svg width="56" height="64" viewBox="0 0 56 64" aria-hidden>
-                      <path d="M16 0h10l-4 22H12zM30 0h10l4 22H34z" fill={col} opacity=".6" />
-                      <circle cx="28" cy="38" r="22" fill={col} />
-                      <path d="M28 28l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7-5.2-4.8 7-.8z" fill="#fff" />
-                    </svg>
-                    <div>{name}</div>
-                    <div className="small muted" style={{ fontWeight: 400 }}>{hint}</div>
+                {badges.map(([name, hint, on, icon]) => (
+                  <div key={name} className={`badge ${on ? "" : "off"}`}>
+                    <div className="medal"><Icon n={on ? icon : "lock"} size={26} /></div>
+                    {name}<small>{hint}</small>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="pane">
-              <h2>ბოლო XP</h2>
-              {!xp?.length && <p className="muted small">პირველი XP პირველ გაკვეთილზე დაგხვდება.</p>}
-              {xp?.map((x, i) => (
-                <div key={i} className="row small" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-                  <span>{x.reason}</span><b>+{x.amount}</b>
-                </div>
-              ))}
-            </div>
+          </div>
+          <div className="stack">
             <form className="pane" action={saveMyName}>
               <h2>ჩემი მონაცემები</h2>
               {info && <div className="notice ok">{info}</div>}
               {error && <div className="notice bad">{error}</div>}
               <label htmlFor="me_name">სახელი და გვარი</label>
               <input id="me_name" name="full_name" defaultValue={profile.full_name} required minLength={2} maxLength={150} autoComplete="name" />
-              <p className="small muted" style={{ margin: "6px 0 12px" }}>ასე დაიბეჭდება სერტიფიკატზე. უკვე გაცემულ სერტიფიკატზე სახელს მხოლოდ ადმინისტრატორი ასწორებს.</p>
+              <p className="small muted" style={{ margin: "6px 0 14px" }}>ასე დაიბეჭდება სერტიფიკატზე. უკვე გაცემულ სერტიფიკატზე სახელს მხოლოდ ადმინისტრატორი ასწორებს.</p>
               <SubmitButton>შენახვა</SubmitButton>
             </form>
-            <form action={signOut}><button className="ghost">გასვლა</button></form>
+            <div className="pane">
+              <h2>ბოლო ქულები</h2>
+              {!xp?.length && <p className="muted small">პირველ ქულებს პირველ გაკვეთილზე მიიღებ.</p>}
+              {xp?.map((x, i) => (
+                <div key={i} className="row small between" style={{ padding: "6px 0", flexWrap: "nowrap" }}>
+                  <span>{x.reason}</span><b className="num">+{x.amount}</b>
+                </div>
+              ))}
+            </div>
+            <form action={signOut}><button className="ghost"><Icon n="out" size={18} />გასვლა</button></form>
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Icon from "@/components/Icon";
 import { createClient } from "@/lib/supabase/client";
 import { addFile } from "./actions";
 
@@ -29,7 +30,7 @@ export default function LibraryUpload({ categories }: { categories: string[] }) 
       <label htmlFor="lu_d">აღწერა</label><input id="lu_d" value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
       <label className="drop" style={{ marginTop: 12 }}>
         <input type="file" className="sr" disabled={busy} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-        <span aria-hidden style={{ fontSize: 24 }}>⬆</span><span>{busy ? "იტვირთება…" : "აირჩიე ფაილი (PDF, DOCX…)"}</span>
+        <Icon n="up" size={26} /><span>{busy ? "იტვირთება…" : "აირჩიე ფაილი (PDF, DOCX…)"}</span>
       </label>
       {err && <div className="notice bad">{err}</div>}
     </div>

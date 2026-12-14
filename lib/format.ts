@@ -10,6 +10,11 @@ export function fmtDate(iso: string | null | undefined) {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+// "15 იან" without the year; "ორშაბათი, 14 დეკემბერი" for the greeting
+export const fmtDay = (iso: string) => fmtDate(iso).replace(/ \d{4}$/, "");
+export const today = () => new Date().toLocaleDateString("ka-GE", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tbilisi" });
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString("ka-GE", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tbilisi" });
+
 // Messages of the sign-in service come in English.
 export function authError(message: string) {
   if (/already (been )?registered|already exists/i.test(message)) return "ეს ელ. ფოსტა უკვე რეგისტრირებულია. შედი ან აღადგინე პაროლი.";

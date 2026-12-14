@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import SubmitButton from "@/components/SubmitButton";
+import Icon from "@/components/Icon";
 
 async function checkin(sid: string, fd: FormData) {
   "use server";
@@ -21,19 +22,19 @@ export default async function Checkin({ params, searchParams }: { params: Promis
     <section className="band">
       <div className="wrap" style={{ maxWidth: 460 }}>
         <div className="pane" style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 28 }}>დასწრების დადასტურება</h1>
+          <h1>დასწრების დადასტურება</h1>
           {ok ? (
             <>
-              <p style={{ fontSize: 48, margin: 0 }}>✅</p>
-              <p>დასწრება დაფიქსირდა. წარმატებებს გისურვებ!</p>
-              {c && <Link className="btn acc" href={`/courses/${c}`}>კურსის გვერდი</Link>}
+              <span className="dot d" style={{ width: 64, height: 64, margin: "4px auto 14px" }}><Icon n="check" size={34} /></span>
+              <p>დასწრება დაფიქსირდა.</p>
+              {c && <Link className="btn" href={`/courses/${c}`}>კურსის გვერდი</Link>}
             </>
           ) : (
             <form action={checkin.bind(null, sid)}>
               {bad && <div className="notice bad">{bad === "list" ? "ამ ტრენინგის სიაში შენი ელფოსტა არ არის. შედი იმ ელფოსტით, რომელიც აკადემიას მიეცი, ან მიმართე კოორდინატორს." : "კოდი არასწორია. გადაამოწმე ტრენერთან."}</div>}
               <label htmlFor="code">კოდი (ჩანს ეკრანზე)</label>
               <input id="code" name="code" defaultValue={code} required style={{ textAlign: "center", fontSize: 24, letterSpacing: 4, textTransform: "uppercase" }} />
-              <SubmitButton className="acc" style={{ marginTop: 14, width: "100%" }}>დადასტურება</SubmitButton>
+              <SubmitButton className="wide" style={{ marginTop: 14 }}>დადასტურება</SubmitButton>
             </form>
           )}
         </div>

@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
 import { fmtDate } from "@/lib/format";
 import PrintButton from "@/components/PrintButton";
+import Icon from "@/components/Icon";
 
 // Public certificate check: anyone with the code (or the QR) can confirm it is genuine.
 export default async function Verify({ params }: { params: Promise<{ code: string }> }) {
@@ -16,8 +17,8 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
       <div className="wrap" style={{ maxWidth: 900 }}>
         {c ? (
           <>
-            <div className="row no-print" style={{ justifyContent: "space-between", marginBottom: 16 }}>
-              <span className="notice ok" style={{ margin: 0 }}>✓ სერტიფიკატი ნამდვილია</span>
+            <div className="row no-print between" style={{ marginBottom: 16 }}>
+              <span className="notice ok row" style={{ margin: 0 }}><Icon n="check" />სერტიფიკატი ნამდვილია</span>
               <div className="row">
                 <a className="btn" target="_blank" rel="noreferrer" href={`https://www.linkedin.com/profile/add?${new URLSearchParams({
                   startTask: "CERTIFICATION_NAME", name: c.course_title, organizationName: "ფინანსთა სამინისტროს აკადემია",
@@ -29,17 +30,14 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
             <article className="cert">
               <div className="cert-in">
                 <div className="cert-top">
-                  <svg width="44" height="44" viewBox="0 0 34 34" aria-hidden>
-                    <rect width="34" height="34" rx="9" fill="#0c69b7" />
-                    <path d="M8 12h18M8 17h12M8 22h16" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-                    <circle cx="26" cy="22" r="4" fill="#3d87c6" />
-                  </svg>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/emblem.png" width={56} height={56} alt="" style={{ background: "#131e3f", borderRadius: 12, padding: 5 }} />
                   <div>
                     <b>ფინანსთა სამინისტროს აკადემია</b>
                     <div className="small">Emofa LMS · ონლაინ სწავლება</div>
                   </div>
                 </div>
-                <h1 style={{ letterSpacing: 2 }}>სერტიფიკატი</h1>
+                <h1>სერტიფიკატი</h1>
                 <p>ადასტურებს, რომ</p>
                 <div className="cert-name">{c.full_name || "მსმენელი"}</div>
                 <p>წარმატებით დაასრულა ონლაინ კურსი</p>

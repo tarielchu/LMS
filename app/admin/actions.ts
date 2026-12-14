@@ -17,8 +17,15 @@ const back = (path: string, err?: string | null) => {
 
 export async function syncFromErp() {
   const { supabase } = await admin();
-  const { error } = await syncErp((args) => supabase.rpc("erp_sync", args));
+  const { error } = await syncErp((fn, args) => supabase.rpc(fn, args));
   back(error ? "/admin/erp" : "/admin/erp?ok=1", error);
+}
+
+export async function hideErpCourse(fd: FormData) {
+  const { supabase } = await admin();
+  const { error } = await supabase.rpc("admin_hide_erp_course", { p_id: Number(fd.get("id")), p_hidden: fd.get("hidden") === "1" });
+  revalidatePath("/catalog");
+  back(fd.get("list") === "off" ? "/admin/erp?list=off" : "/admin/erp", error?.message);
 }
 
 export async function setRole(fd: FormData) {

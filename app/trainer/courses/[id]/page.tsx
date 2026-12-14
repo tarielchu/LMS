@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
-import { KIND_LABEL, fmtDate, fmtSize } from "@/lib/format";
+import { KIND_LABEL, fmtDate, fmtDay, fmtSize } from "@/lib/format";
 import SubmitButton from "@/components/SubmitButton";
 import Uploader from "@/components/Uploader";
+import Icon, { KIND_ICON } from "@/components/Icon";
 import {
   addLesson, addQuestion, deleteAnnouncement, deleteLesson, deleteMaterial, deleteQuestion, importQuestions,
   moveLesson, postAnnouncement, registerMaterial, setLessonVideo, togglePublish, updateCourse, updateLesson, updateQuestion, addSession, deleteSession,
@@ -80,24 +81,24 @@ export default async function EditCourse({ params, searchParams }: {
   return (
     <section className="band">
       <div className="wrap">
-        <Link href="/trainer" className="small muted">← ჩემი კურსები</Link>
-        <div className="row" style={{ justifyContent: "space-between", marginTop: 10 }}>
+        <Link href="/trainer" className="back"><Icon n="left" size={18} />ჩემი კურსები</Link>
+        <div className="row between" style={{ marginTop: 10 }}>
           <h1 style={{ margin: 0 }}>{course.title}</h1>
           <div className="row">
-            <Link className="btn ghost" href={`/courses/${id}`}>ნახვა მსმენელის თვალით</Link>
+            <Link className="btn ghost" href={`/courses/${id}`}>მსმენელის ხედი</Link>
             {!course.erp_closed_at && <form action={togglePublish.bind(null, id, !course.published)}>
-              <SubmitButton className={course.published ? "ghost" : "acc"}>{course.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}</SubmitButton>
+              <SubmitButton className={course.published ? "ghost" : undefined}>{course.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}</SubmitButton>
             </form>}
           </div>
         </div>
-        <p className="small muted">{course.source === "erp"
-          ? `აკადემიის ტრენინგი${course.erp_code ? ` ${course.erp_code}` : ""} · ${course.erp_closed_at ? "ERP-ში მოხსნილია და მსმენელებისთვის დახურულია" : course.published ? "✓ გამოქვეყნებულია, ხედავენ მხოლოდ ამ ტრენინგის მონაწილეები" : "მონახაზი: გაკვეთილები მონაწილეებს ჯერ არ ეხსნებათ"}`
-          : course.published ? "✓ კურსი გამოქვეყნებულია კატალოგში" : "მონახაზი: კურსი მხოლოდ შენ ჩანს"}</p>
+        <p className="small muted" style={{ margin: "8px 0 0" }}>{course.source === "erp"
+          ? `აკადემიის ტრენინგი${course.erp_code ? ` ${course.erp_code}` : ""} · ${course.erp_closed_at ? "ERP-ში მოხსნილია და მსმენელებისთვის დახურულია" : course.published ? "გამოქვეყნებულია, ხედავენ მხოლოდ ამ ტრენინგის მონაწილეები" : "მონახაზი: გაკვეთილები მონაწილეებს ჯერ არ ეხსნებათ"}`
+          : course.published ? "კურსი გამოქვეყნებულია კატალოგში." : "მონახაზი: კურსს მხოლოდ შენ ხედავ."}</p>
         {course.source === "erp" && !course.erp_closed_at && <p className="small muted">სახელი, აღწერა, საათები, შეხვედრები და მონაწილეების სია ERP-დან მოდის. რასაც აქ თავად შეცვლი (სახელი, აღწერა, საათები), განახლება აღარ გადააწერს. სერტიფიკატს ERP გასცემს.</p>}
         {info && <div className="notice ok">{info}</div>}
         {error && <div className="notice bad">{error}</div>}
-        <nav className="tabs">
-          {tabs.map(([k, l]) => <Link key={k} href={`/trainer/courses/${id}?tab=${k}`} className={tab === k ? "on" : ""}>{l}</Link>)}
+        <nav className="tabs" aria-label="კურსის მართვა">
+          {tabs.map(([k, l]) => <Link key={k} href={`/trainer/courses/${id}?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
         </nav>
 
         {tab === "content" && (
@@ -106,25 +107,26 @@ export default async function EditCourse({ params, searchParams }: {
               <h2>გაკვეთილები</h2>
               {course.lessons.map((l, i) => (
                 <div key={l.id} className="lesson-row">
-                  <div className="row" style={{ justifyContent: "space-between" }}>
-                    <span>
-                      <b>{i + 1}. {l.title}</b>{" "}
-                      <span className="small muted">
+                  <div className="row between">
+                    <span className="row" style={{ gap: 12, flex: "1 1 260px", flexWrap: "nowrap" }}>
+                      <span className="dot"><Icon n={KIND_ICON[l.kind] ?? "read"} size={17} /></span>
+                      <span><b>{i + 1}. {l.title}</b>
+                      <span className="small muted" style={{ display: "block" }}>
                         {KIND_LABEL[l.kind]}{l.kind === "quiz" && ` · ${l.quiz_questions.length} კითხვა`}
                         {l.quiz_role === "pre" && " · საწყისი ტესტი"}{l.quiz_role === "post" && " · საბოლოო ტესტი"}
-                        {l.is_preview && " · უფასო პრევიუ"}
-                      </span>
+                        {l.is_preview && " · უფასოდ სანახავი"}
+                      </span></span>
                     </span>
                     <div className="row" style={{ gap: 6 }}>
                       <div className="mini">
-                        <form action={moveLesson.bind(null, id, l.id, -1)}><button title="ზემოთ" aria-label="ზემოთ" disabled={i === 0}>↑</button></form>
-                        <form action={moveLesson.bind(null, id, l.id, 1)}><button title="ქვემოთ" aria-label="ქვემოთ" disabled={i === course.lessons.length - 1}>↓</button></form>
+                        <form action={moveLesson.bind(null, id, l.id, -1)}><button title="ზემოთ" aria-label="ზემოთ" disabled={i === 0}><Icon n="down" size={17} style={{ transform: "rotate(180deg)" }} /></button></form>
+                        <form action={moveLesson.bind(null, id, l.id, 1)}><button title="ქვემოთ" aria-label="ქვემოთ" disabled={i === course.lessons.length - 1}><Icon n="down" size={17} /></button></form>
                       </div>
                       <form action={deleteLesson.bind(null, id, l.id)}><SubmitButton className="sm danger" confirm={`წავშალო „${l.title}“? წაიშლება მსმენელების პროგრესიც ამ გაკვეთილზე.`}>წაშლა</SubmitButton></form>
                     </div>
                   </div>
-                  {l.kind === "exam" && <div className="small muted">{(() => { const e = exams.find((x) => x.id === l.exam_session_id); return e ? `სესია: ${examLabel(e)}` : "⚠ ტესტირების სესია არჩეული არ არის"; })()}</div>}
-                  {l.kind === "video" && !l.video_url && <div className="small muted">⚠ ვიდეო ჯერ არ არის დამატებული</div>}
+                  {l.kind === "exam" && <div className="small muted">{(() => { const e = exams.find((x) => x.id === l.exam_session_id); return e ? `სესია: ${examLabel(e)}` : "ტესტირების სესია არჩეული არ არის"; })()}</div>}
+                  {l.kind === "video" && !l.video_url && <div style={{ marginTop: 6 }}><span className="tag warn">ვიდეო ჯერ არ არის დამატებული</span></div>}
                   <details style={{ marginTop: 6 }}>
                     <summary>რედაქტირება</summary>
                     <form action={updateLesson.bind(null, id, l.id)}>
@@ -145,7 +147,7 @@ export default async function EditCourse({ params, searchParams }: {
                           </div>
                         )}
                       </div>
-                      {(l.kind === "video" || l.kind === "reading") && <label className="row" style={{ fontWeight: 500 }}><input type="checkbox" name="is_preview" defaultChecked={l.is_preview} style={{ width: 20, minHeight: 20 }} /> უფასო პრევიუ (ჩარიცხვამდე ხელმისაწვდომი)</label>}
+                      {(l.kind === "video" || l.kind === "reading") && <label className="row"><input type="checkbox" name="is_preview" defaultChecked={l.is_preview} /> უფასოდ სანახავი, ჩარიცხვამდეც</label>}
                       <SubmitButton className="sm" style={{ marginTop: 8 }}>შენახვა</SubmitButton>
                     </form>
                     {l.kind === "video" && (
@@ -158,7 +160,7 @@ export default async function EditCourse({ params, searchParams }: {
                       <ol className="qlist">
                         {l.quiz_questions.slice().sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)).map((q) => (
                           <li key={q.id}>
-                            <span className="row" style={{ justifyContent: "space-between" }}>
+                            <span className="row between">
                               <span>{q.prompt}{q.topic && <span className="tag" style={{ marginInlineStart: 6 }}>{q.topic}</span>}</span>
                               <form action={deleteQuestion.bind(null, id, q.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm="წავშალო კითხვა?">წაშლა</SubmitButton></form>
                             </span>
@@ -177,7 +179,7 @@ export default async function EditCourse({ params, searchParams }: {
                           </li>
                         ))}
                       </ol>
-                      <form action={addQuestion.bind(null, id, l.id)} className="pane" style={{ boxShadow: "none", background: "var(--bg)" }}>
+                      <form action={addQuestion.bind(null, id, l.id)} className="pane" style={{ background: "var(--bg)" }}>
                         <b>ახალი კითხვა</b>
                         <label>კითხვა</label><input name="prompt" required />
                         <label>პასუხები (თითო ხაზზე)</label><textarea name="options" rows={3} required />
@@ -200,7 +202,7 @@ export default async function EditCourse({ params, searchParams }: {
                 </div>
               ))}
               <details style={{ marginTop: 12 }} open={!course.lessons.length} className="pane">
-                <summary><b>+ ახალი გაკვეთილი</b></summary>
+                <summary className="sum">ახალი გაკვეთილის დამატება</summary>
                 <form action={addLesson.bind(null, id)}>
                   <label>სათაური</label><input name="title" required />
                   <label>ტიპი</label>
@@ -219,30 +221,30 @@ export default async function EditCourse({ params, searchParams }: {
                     <option value="">— აირჩიე —</option>
                     {exams.map((e) => <option key={e.id} value={e.id}>{examLabel(e)}</option>)}
                   </select>
-                  <SubmitButton className="acc" style={{ marginTop: 12 }}>დამატება</SubmitButton>
+                  <SubmitButton style={{ marginTop: 12 }}>გაკვეთილის დამატება</SubmitButton>
                 </form>
               </details>
             </div>
-            <div style={{ display: "grid", gap: 24, alignContent: "start" }}>
+            <div className="stack">
               <div className="pane">
                 <h2>მასალები</h2>
                 {course.materials.map((m) => (
-                  <div key={m.id} className="row small" style={{ justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                    <span>📄 {m.name} <span className="muted">{fmtSize(m.size_bytes)}</span></span>
+                  <div key={m.id} className="row small" style={{ flexWrap: "nowrap", padding: "8px 0", borderTop: "1px solid var(--line2)" }}>
+                    <Icon n="file" size={18} /><span className="grow" style={{ overflowWrap: "anywhere" }}>{m.name} <span className="muted">{fmtSize(m.size_bytes)}</span></span>
                     <form action={deleteMaterial.bind(null, id, m.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm={`წავშალო „${m.name}“?`}>წაშლა</SubmitButton></form>
                   </div>
                 ))}
                 <Uploader folder={id} multiple label="ფაილების ატვირთვა (PDF, PPTX, DOCX, XLSX…)" onUploaded={registerMaterial.bind(null, id)} />
               </div>
               <div className="pane">
-                <h2>📣 განცხადება მსმენელებს</h2>
+                <h2>განცხადება მსმენელებს</h2>
                 <form action={postAnnouncement.bind(null, id)}>
                   <label htmlFor="a_title">სათაური</label><input id="a_title" name="title" required maxLength={200} />
                   <label htmlFor="a_body">ტექსტი</label><textarea id="a_body" name="body" rows={3} />
                   <SubmitButton style={{ marginTop: 10 }}>გამოქვეყნება</SubmitButton>
                 </form>
                 {news?.map((n) => (
-                  <div key={n.id} className="row small" style={{ justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid var(--line)", marginTop: 6 }}>
+                  <div key={n.id} className="row small between" style={{ padding: "8px 0", borderTop: "1px solid var(--line2)", marginTop: 8 }}>
                     <span>{n.title} <span className="muted">· {fmtDate(n.created_at)}</span></span>
                     <form action={deleteAnnouncement.bind(null, id, n.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm="წავშალო განცხადება?">წაშლა</SubmitButton></form>
                   </div>
@@ -254,15 +256,15 @@ export default async function EditCourse({ params, searchParams }: {
 
         {tab === "learners" && (
           <div className="pane">
-            <div className="row" style={{ justifyContent: "space-between" }}>
+            <div className="row between">
               <h2 style={{ margin: 0 }}>მსმენელები</h2>
-              <a className="btn ghost sm" href={`/trainer/courses/${id}/export`} download>⬇ Excel</a>
+              <a className="btn ghost sm" href={`/trainer/courses/${id}/export`} download><Icon n="save" size={17} />Excel</a>
             </div>
             <div className="stats" style={{ margin: "14px 0" }}>
               <div className="stat"><b>{learners?.length ?? 0}</b><span>ჩარიცხული</span></div>
               <div className="stat"><b>{learners?.filter((l) => l.completed_at).length ?? 0}</b><span>დაასრულა</span></div>
               <div className="stat"><b>{Math.round(avgPct)}%</b><span>საშუალო პროგრესი</span></div>
-              <div className="stat" style={behindCount ? { borderColor: "var(--bad)" } : undefined}><b>{behindCount}</b><span>ჩამორჩება</span></div>
+              <div className={`stat ${behindCount ? "alert" : ""}`}><b>{behindCount}</b><span>ჩამორჩება</span></div>
             </div>
             <div className="scroll">
               <table>
@@ -276,7 +278,7 @@ export default async function EditCourse({ params, searchParams }: {
                         <td>{r.profiles?.full_name || "—"}<div className="small muted">{r.profiles?.email}</div></td>
                         <td><div className="pb" style={{ width: 120, display: "inline-block" }}><i style={{ width: `${pct}%` }} /></div> {pct}%</td>
                         <td className="small">{fmtDate(lastBy.get(r.user_id) ?? null)}</td>
-                        <td>{r.completed_at ? <span className="tag">✓ დასრულებული</span> : behind ? <span className="role admin">ჩამორჩება</span> : "მიმდინარე"}</td>
+                        <td>{r.completed_at ? <span className="tag ok">დასრულებული</span> : behind ? <span className="tag warn">ჩამორჩება</span> : <span className="tag gray">მიმდინარე</span>}</td>
                       </tr>
                     );
                   })}
@@ -295,8 +297,8 @@ export default async function EditCourse({ params, searchParams }: {
               <p className="small muted">აუდიტორიაში ან ონლაინ. მსმენელები ხედავენ კალენდარში. დასწრება QR კოდით ფიქსირდება.</p>
               {sessions?.map((x) => (
                 <div key={x.id} className="evt">
-                  <div className="date"><b>{new Date(x.starts_at).toLocaleDateString("ka-GE", { day: "numeric", timeZone: "Asia/Tbilisi" })}</b><span className="small">{new Date(x.starts_at).toLocaleDateString("ka-GE", { month: "short", timeZone: "Asia/Tbilisi" })}</span></div>
-                  <div style={{ flex: 1 }}><b>{x.title}</b><div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`} · დაესწრო {x.session_attendance.length}</div></div>
+                  <div className="date"><b>{fmtDay(x.starts_at).split(" ")[0]}</b><span>{fmtDay(x.starts_at).split(" ")[1]}</span></div>
+                  <div className="grow"><b>{x.title}</b><div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`} · დაესწრო {x.session_attendance.length}</div></div>
                   <Link className="btn sm" href={`/trainer/courses/${id}/sessions/${x.id}`}>QR და დასწრება</Link>
                   {x.erp_day_id ? <span className="tag">ERP</span> : <form action={deleteSession.bind(null, id, x.id)}><SubmitButton className="sm danger" confirm="წავშალო შეხვედრა?">წაშლა</SubmitButton></form>}
                 </div>
@@ -304,14 +306,14 @@ export default async function EditCourse({ params, searchParams }: {
               {sessionsError ? <div className="notice bad">შეხვედრები ვერ ჩაიტვირთა: {sessionsError.message}</div> : !sessions?.length && <p className="muted small">შეხვედრა ჯერ არ არის დაგეგმილი.</p>}
             </div>
             <form className="pane" action={addSession.bind(null, id)}>
-              <h2>+ ახალი შეხვედრა</h2>
+              <h2>ახალი შეხვედრა</h2>
               <label htmlFor="s_title">სათაური</label><input id="s_title" name="title" required placeholder="მაგ.: პრაქტიკული სემინარი" />
               <label htmlFor="s_at">თარიღი და დრო (თბილისის დრო)</label><input id="s_at" name="starts_at" type="datetime-local" required />
               <div className="row">
                 <div style={{ flex: 1 }}><label htmlFor="s_dur">ხანგრძლივობა (წთ)</label><input id="s_dur" name="duration_min" type="number" defaultValue={90} /></div>
                 <div style={{ flex: 2 }}><label htmlFor="s_loc">ადგილი ან ბმული</label><input id="s_loc" name="location" placeholder="აუდიტორია 3 ან Zoom ბმული" /></div>
               </div>
-              <SubmitButton className="acc" style={{ marginTop: 14 }}>დამატება</SubmitButton>
+              <SubmitButton style={{ marginTop: 14 }}>შეხვედრის დამატება</SubmitButton>
             </form>
           </div>
         )}
@@ -330,7 +332,7 @@ export default async function EditCourse({ params, searchParams }: {
                       return (
                         <tr key={q.question_id}>
                           <td>{q.prompt}<div className="small muted">{q.lesson_title}{q.topic && ` · ${q.topic}`}</div></td>
-                          <td style={{ minWidth: 130 }}><div className="pb a" style={{ width: 70, display: "inline-block" }}><i style={{ width: `${r}%`, background: r > 50 ? "var(--bad)" : undefined }} /></div> {r}% <span className="small muted">({q.wrong}/{q.attempts})</span></td>
+                          <td style={{ minWidth: 130 }}><div className="pb" style={{ width: 70, display: "inline-block" }}><i style={{ width: `${r}%`, background: r > 50 ? "var(--bad)" : undefined }} /></div> {r}% <span className="small muted">({q.wrong}/{q.attempts})</span></td>
                         </tr>
                       );
                     })}
@@ -381,7 +383,7 @@ export default async function EditCourse({ params, searchParams }: {
               <div style={{ flex: 1 }}><label htmlFor="hours">საათები</label><input id="hours" name="hours" type="number" min={1} defaultValue={course.hours} /></div>
               <div style={{ width: 90 }}><label htmlFor="cover_color">ფერი</label><input id="cover_color" name="cover_color" type="color" defaultValue={course.cover_color} style={{ padding: 4 }} /></div>
             </div>
-            <SubmitButton className="acc" style={{ marginTop: 16 }}>შენახვა</SubmitButton>
+            <SubmitButton style={{ marginTop: 16 }}>შენახვა</SubmitButton>
             <h3 style={{ marginTop: 28 }}>ჩარიცხვის ბმული და QR</h3>
             <p className="small muted">აჩვენე აუდიტორიაში: მსმენელი დაასკანერებს და პირდაპირ კურსზე ჩაირიცხება.</p>
             <Link className="btn ghost" href={`/courses/${id}/qr`} target="_blank">QR კოდის გახსნა</Link>

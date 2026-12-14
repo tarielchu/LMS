@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <section className="band">
       <div className="wrap">
-        <h1>ადმინისტრირება</h1>
+        <h1 style={{ margin: 0 }}>ადმინისტრირება</h1>
         <AdminTabs />
         {children}
       </div>

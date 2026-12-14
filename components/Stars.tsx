@@ -24,7 +24,7 @@ export function StarRow({ value, size = 16 }: { value: number; size?: number }) 
   return (
     <span aria-label={`${value.toFixed(1)} / 5`} style={{ fontSize: size, letterSpacing: 1 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} style={{ color: value >= n - 0.25 ? "#f5a623" : "var(--line)" }}>★</span>
+        <span key={n} style={{ color: value >= n - 0.25 ? "#e79a12" : "color-mix(in srgb, var(--mute) 35%, var(--card))" }}>★</span>
       ))}
     </span>
   );

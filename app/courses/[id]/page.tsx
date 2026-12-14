@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
-import { KIND_LABEL, fmtDate, fmtSize } from "@/lib/format";
+import { clock, fmtDate, fmtDay, fmtSize } from "@/lib/format";
 import { enroll } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 import Community from "./Community";
-import { gcalUrl, tbilisi } from "@/lib/cal";
+import { gcalUrl } from "@/lib/cal";
+import Icon from "@/components/Icon";
+import LessonList, { freeLook } from "@/components/LessonList";
+import Prose from "@/components/Prose";
+import { Path, Ring } from "@/components/Bars";
 
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,120 +62,114 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const closed = !course.published && !isStaff; // taken out of the catalogue: the history stays, the lessons do not open
   const minutes = course.lessons.reduce((a, l) => a + l.duration_min, 0);
 
+  const checks = course.lessons.filter((l) => l.kind === "quiz" || l.kind === "exam").length;
+  const open = (l: { is_preview: boolean; kind: string }) => (enrolled && !closed) || isStaff || (course.published && freeLook(l as Parameters<typeof freeLook>[0]));
+  const go = next && `/courses/${id}/lessons/${next.id}`;
+
   return (
     <>
-    <section className="banner" style={{ background: `linear-gradient(120deg, ${course.cover_color}, var(--navy) 75%)` }}>
-      <div className="wrap">
-        <Link href="/" className="small">← კატალოგი</Link>
-        {course.categories && <div style={{ marginTop: 14 }}><span className="tag" style={{ background: "#ffffff22", color: "#fff" }}>{course.categories.name}</span></div>}
-        <h1 style={{ marginTop: 10, maxWidth: "24ch" }}>{course.title}</h1>
-        <div className="meta">
-          {trainer?.full_name && <span>ტრენერი: <Link href={`/trainers/${course.trainer_id}`}>{trainer.full_name}</Link></span>}
-          <span>{course.lessons.length} გაკვეთილი</span>
-          <span>{course.hours} საათი</span>
-          <span>{course.level}</span>
-          {course.source === "erp" && <span>აკადემიის ტრენინგი</span>}
+      <section className="band hero">
+        <Ring />
+        <div className="wrap">
+          <Link href="/catalog" className="back"><Icon n="left" size={18} />კატალოგი</Link>
+          <h1 style={{ margin: "12px 0 10px", maxWidth: "26ch" }}>{course.title}</h1>
+          <div className="meta">
+            {course.source === "erp" ? <span className="tag">აკადემიის ტრენინგი</span> : course.categories && <span className="tag">{course.categories.name}</span>}
+            {trainer?.full_name && <span>ტრენერი: <Link href={`/trainers/${course.trainer_id}`}>{trainer.full_name}</Link></span>}
+            <span>{course.level}</span>
+          </div>
+          {enrolled && course.lessons.length > 0 && (
+            <div style={{ maxWidth: 520, marginTop: 20 }}>
+              <Path total={course.lessons.length} done={done.size} />
+              <span className="small" style={{ display: "block", marginTop: 6 }}>გავლილია {done.size} / {course.lessons.length}</span>
+            </div>
+          )}
         </div>
-        {enrolled && (
-          <div style={{ maxWidth: 420, marginTop: 16 }}>
-            <div className="pb a" style={{ background: "#ffffff26", height: 10 }}><i style={{ width: `${pct}%` }} /></div>
-            <span className="small">{pct}% გავლილია · {done.size}/{course.lessons.length}</span>
-          </div>
-        )}
-      </div>
-    </section>
-    <section className="band">
-      <div className="wrap">
-        <div className="two">
-          <div className="pane">
-            <h2>კურსის შესახებ</h2>
-            <p style={{ whiteSpace: "pre-wrap" }}>{course.description || "აღწერა ჯერ არ არის."}</p>
-            <div className="stats" style={{ margin: "18px 0" }}>
-              <div className="stat"><b>{course.lessons.length}</b><span>გაკვეთილი</span></div>
-              <div className="stat"><b>{minutes}</b><span>წუთი ჯამში</span></div>
-              <div className="stat"><b>{course.lessons.filter((l) => l.kind === "quiz" || l.kind === "exam").length}</b><span>ქვიზი / გამოცდა</span></div>
-            </div>
-            {isStaff && !course.published && <div className="notice">კურსი მონახაზია: კატალოგში არ ჩანს.</div>}
-            {closed ? (
-              <div className="notice">{course.source !== "erp" || course.erp_closed_at ? "კურსი დროებით დახურულია. შენი პროგრესი შენახულია." : "ამ ტრენინგზე უკვე ჩარიცხული ხარ. ტრენერი მასალას ამზადებს და გაკვეთილები მალე გაიხსნება."}</div>
-            ) : enrolled ? (
-              next && <Link className="btn acc" href={`/courses/${id}/lessons/${next.id}`}>{pct === 100 ? "გაკვეთილების ნახვა" : done.size ? "გაგრძელება" : "დაწყება"}</Link>
-            ) : isStaff ? (
-              next && <Link className="btn acc" href={`/courses/${id}/lessons/${next.id}`}>გაკვეთილების ნახვა</Link>
-            ) : (
-              user ? (
-                <form action={enroll.bind(null, id)}>
-                  <SubmitButton className="acc">კურსზე ჩარიცხვა</SubmitButton>
-                </form>
-              ) : (
-                <Link className="btn acc" href={`/login?next=/courses/${id}`}>შედი და ჩაირიცხე</Link>
-              )
-            )}
-            {course.source === "erp" && enrolled && !closed && (
-              <p className="small muted">{completed ? `ონლაინ ნაწილი დასრულებულია ${fmtDate(completed)}. ` : ""}ამ ტრენინგის სერტიფიკატს აკადემია გასცემს.</p>
-            )}
-            {cert && (
-              <div className="notice">
-                კურსი დასრულებულია {fmtDate(cert.issued_at)}.{" "}
-                <Link href={`/verify/${cert.code}`}>სერტიფიკატი {cert.code}</Link>
-              </div>
-            )}
-          </div>
-          <aside style={{ display: "grid", gap: 18 }}>
-            <div className="pane">
-              <h3>პროგრამა</h3>
-              <ul className="lessons">
-                {course.lessons.map((l, i) => (
-                  <li key={l.id}>
-                    <Link href={(enrolled && !closed) || isStaff || (course.published && l.is_preview && l.kind !== "quiz" && l.kind !== "exam") ? `/courses/${id}/lessons/${l.id}` : `/courses/${id}`}>
-                      <span className={`dot ${done.has(l.id) ? "d" : ""}`}>{done.has(l.id) ? "✓" : i + 1}</span>
-                      <span>
-                        {l.title}{!enrolled && l.is_preview && l.kind !== "quiz" && l.kind !== "exam" && <span className="tag" style={{ marginInlineStart: 6 }}>უფასო პრევიუ</span>}
-                        <br />
-                        <span className="small muted">{KIND_LABEL[l.kind]} · {l.duration_min} წთ</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {!course.lessons.length && <p className="small muted">გაკვეთილები ჯერ არ არის დამატებული.</p>}
-            </div>
-            {!!sessions?.length && (
+      </section>
+      <section className="band">
+        <div className="wrap">
+          <div className="two rev">
+            <div className="stack">
+              {isStaff && !course.published && <div className="notice" style={{ margin: 0 }}>კურსი მონახაზია: კატალოგში არ ჩანს.</div>}
               <div className="pane">
-                <h3>📅 შეხვედრები</h3>
-                {sessions.map((x) => (
-                  <div key={x.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                    <b>{x.title}</b>
-                    <div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`}</div>
-                    <div className="row" style={{ gap: 6, marginTop: 6 }}>
-                      <a className="btn ghost sm" target="_blank" rel="noreferrer" href={gcalUrl({ ...x, course_title: course.title }, `${site}/courses/${id}`)}>+ Google კალენდარი</a>
-                      <a className="btn ghost sm" href={`/sessions/${x.id}/ics`}>.ics</a>
-                    </div>
-                  </div>
-                ))}
+                <h2>კურსის შესახებ</h2>
+                {course.description ? <Prose text={course.description} /> : <p className="muted">აღწერა ჯერ არ არის.</p>}
               </div>
-            )}
-            {enrolled && (
               <div className="pane">
-                <h3>სასწავლო მასალები</h3>
-                {materials.length ? (
-                  <ul className="lessons">
-                    {materials.map((m, i) => (
-                      <li key={i}>
-                        <a href={m.url}>{m.name} <span className="small muted">{fmtSize(m.size_bytes)}</span></a>
-                      </li>
-                    ))}
-                  </ul>
+                <h2>პროგრამა</h2>
+                {course.lessons.length ? <LessonList course={id} lessons={course.lessons} done={done} open={open} tags={!enrolled} /> : <p className="muted">გაკვეთილები ჯერ არ არის დამატებული.</p>}
+              </div>
+            </div>
+            <aside className="stack">
+              <div className="pane">
+                {closed ? (
+                  <div className="notice" style={{ marginTop: 0 }}>{course.source !== "erp" || course.erp_closed_at ? "კურსი დროებით დახურულია. შენი პროგრესი შენახულია." : "ამ ტრენინგზე უკვე ჩარიცხული ხარ. ტრენერი მასალას ამზადებს და გაკვეთილები მალე გაიხსნება."}</div>
+                ) : enrolled || isStaff ? (
+                  go && (
+                    <>
+                      {enrolled && pct < 100 && <p className="small muted" style={{ margin: "0 0 8px" }}>{done.size ? "შემდეგი" : "პირველი"}: {next.title}</p>}
+                      <Link className="btn wide" href={go}>{!enrolled || pct === 100 ? "გაკვეთილების ნახვა" : done.size ? "გაგრძელება" : "დაწყება"}</Link>
+                    </>
+                  )
+                ) : user ? (
+                  <form action={enroll.bind(null, id)}><SubmitButton className="wide">კურსზე ჩარიცხვა</SubmitButton></form>
                 ) : (
-                  <p className="small muted">ტრენერს მასალა ჯერ არ აუტვირთავს.</p>
+                  <Link className="btn wide" href={`/login?next=/courses/${id}`}>შედი და ჩაირიცხე</Link>
                 )}
+                {!enrolled && !closed && !isStaff && <p className="small muted" style={{ margin: "10px 0 0", textAlign: "center" }}>ჩარიცხვა უფასოა.</p>}
+                {cert && (
+                  <div className="notice ok" style={{ marginBottom: 0 }}>
+                    <b>კურსი დასრულებულია {fmtDate(cert.issued_at)}.</b><br />
+                    <Link href={`/verify/${cert.code}`}>სერტიფიკატი {cert.code}</Link>
+                  </div>
+                )}
+                {course.source === "erp" && enrolled && !closed && (
+                  <p className="small muted" style={{ margin: "12px 0 0" }}>{completed ? `ონლაინ ნაწილი დასრულებულია ${fmtDate(completed)}. ` : ""}ამ ტრენინგის სერტიფიკატს აკადემია გასცემს.</p>
+                )}
+                <ul className="has">
+                  <li><Icon n="book" />{course.lessons.length} გაკვეთილი, {minutes} წუთი</li>
+                  {Number(course.hours) > 0 && <li><Icon n="clock" />{course.hours} საათის კურსი</li>}
+                  {checks > 0 && <li><Icon n="quiz" />{checks} ტესტი</li>}
+                  {course.source !== "erp" && <li><Icon n="cert" />სერტიფიკატი დასრულებისას</li>}
+                </ul>
               </div>
-            )}
-          </aside>
+              {!!sessions?.length && (
+                <div className="pane">
+                  <h2>შეხვედრები</h2>
+                  <div className="list">
+                    {sessions.map((x) => (
+                      <div key={x.id} style={{ alignItems: "flex-start" }}>
+                        <span className="date"><b>{fmtDay(x.starts_at).split(" ")[0]}</b><span>{fmtDay(x.starts_at).split(" ")[1]}</span></span>
+                        <span className="grow">
+                          <b>{x.title}</b>
+                          <span className="small muted" style={{ display: "block" }}>{clock(x.starts_at)}, {x.duration_min} წთ{x.location && ` · ${x.location}`}</span>
+                          <span className="small row" style={{ gap: "2px 14px", marginTop: 2 }}>
+                            <a className="more small" target="_blank" rel="noreferrer" href={gcalUrl({ ...x, course_title: course.title }, `${site}/courses/${id}`)}>Google კალენდარში</a>
+                            <a className="more small" href={`/sessions/${x.id}/ics`}>ფაილად (.ics)</a>
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {enrolled && (
+                <div className="pane">
+                  <h2>სასწავლო მასალები</h2>
+                  {materials.length ? (
+                    <div className="list">
+                      {materials.map((m, i) => (
+                        <a key={i} href={m.url}><Icon n="file" /><span className="grow"><b style={{ overflowWrap: "anywhere" }}>{m.name}</b><span className="small muted" style={{ display: "block" }}>{fmtSize(m.size_bytes)}</span></span><Icon n="save" size={18} /></a>
+                      ))}
+                    </div>
+                  ) : <p className="small muted">ტრენერს მასალა ჯერ არ აუტვირთავს.</p>}
+                </div>
+              )}
+            </aside>
+          </div>
+          <Community supabase={supabase} courseId={id} userId={user?.id ?? null} canTalk={enrolled || isStaff} isStaff={isStaff} />
         </div>
-        <Community supabase={supabase} courseId={id} userId={user?.id ?? null} canTalk={enrolled || isStaff} isStaff={isStaff} />
-      </div>
-    </section>
+      </section>
     </>
   );
 }

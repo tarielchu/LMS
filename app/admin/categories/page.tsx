@@ -33,7 +33,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
         <h2>ახალი კატეგორია</h2>
         <label htmlFor="name">სახელი</label>
         <input id="name" name="name" required />
-        <SubmitButton className="acc" style={{ marginTop: 14 }}>დამატება</SubmitButton>
+        <SubmitButton style={{ marginTop: 14 }}>დამატება</SubmitButton>
       </form>
     </div>
   );

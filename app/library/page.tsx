@@ -3,6 +3,8 @@ import { getMe } from "@/lib/supabase/server";
 import { fmtDate, fmtSize } from "@/lib/format";
 import SubmitButton from "@/components/SubmitButton";
 import LibraryUpload from "./LibraryUpload";
+import Icon from "@/components/Icon";
+import { Empty } from "@/components/Cards";
 import { addLink, removeItem } from "./actions";
 
 type Item = { id: string; title: string; description: string; category: string; url: string | null; storage_path: string | null; size_bytes: number | null; created_at: string };
@@ -24,11 +26,11 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   return (
     <section className="band">
       <div className="wrap">
-        <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-          <div><h1 style={{ margin: 0 }}>ბიბლიოთეკა</h1><p className="muted" style={{ margin: "4px 0 0" }}>კანონმდებლობა, სახელმძღვანელოები და სასარგებლო დოკუმენტები ერთ ადგილას.</p></div>
+        <div className="row between" style={{ marginBottom: 18 }}>
+          <div><h1 style={{ margin: 0 }}>ბიბლიოთეკა</h1><p className="muted" style={{ margin: "4px 0 0" }}>კანონმდებლობა, სახელმძღვანელოები და სხვა დოკუმენტები.</p></div>
           <form className="search" role="search">
             {cat && <input type="hidden" name="cat" value={cat} />}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <Icon n="search" />
             <input name="q" defaultValue={q} placeholder="მოძებნე დოკუმენტი" aria-label="ძიება" type="search" />
           </form>
         </div>
@@ -38,25 +40,26 @@ export default async function Library({ searchParams }: { searchParams: Promise<
           {cats.map((c) => <Link key={c} href={href(c)} className={`chip ${cat === c ? "on" : ""}`}>{c}</Link>)}
         </div>
         <div className={isStaff ? "two" : ""}>
-          <div className="lib">
-            {items?.map((i) => (
-              <div key={i.id} className="pane" style={{ padding: 0 }}>
-                <a className="item" href={link(i)} target="_blank" rel="noreferrer">
-                  <span className="ic">{ext(i)}</span>
-                  <span style={{ flex: 1 }}>
-                    <b>{i.title}</b>
-                    {i.description && <div className="small muted">{i.description}</div>}
-                    <div className="small muted">{i.category} · {fmtDate(i.created_at)}{i.size_bytes ? ` · ${fmtSize(i.size_bytes)}` : ""}</div>
-                  </span>
-                  <span aria-hidden>↗</span>
-                </a>
-                {isStaff && <form action={removeItem.bind(null, i.id)} style={{ padding: "0 14px 10px", textAlign: "end" }}><SubmitButton className="linkbtn" confirm="წავშალო?">წაშლა</SubmitButton></form>}
-              </div>
-            ))}
-            {!items?.length && <div className="empty">{q || cat ? "ვერაფერი მოიძებნა." : "ბიბლიოთეკა ჯერ ცარიელია."}</div>}
-          </div>
+          {items?.length ? (
+            <div className="pane list">
+              {items.map((i) => (
+                <div key={i.id}>
+                  <a className="item" href={link(i)} target="_blank" rel="noreferrer">
+                    <span className="ic">{i.storage_path ? ext(i) : <Icon n="link" />}</span>
+                    <span className="grow">
+                      <b>{i.title}</b>
+                      {i.description && <span className="small muted" style={{ display: "block" }}>{i.description}</span>}
+                      <span className="small muted" style={{ display: "block" }}>{i.category} · {fmtDate(i.created_at)}{i.size_bytes ? ` · ${fmtSize(i.size_bytes)}` : ""}</span>
+                    </span>
+                    <Icon n="open" size={18} />
+                  </a>
+                  {isStaff && <form action={removeItem.bind(null, i.id)}><SubmitButton className="linkbtn" style={{ color: "var(--bad)" }} confirm="წავშალო?">წაშლა</SubmitButton></form>}
+                </div>
+              ))}
+            </div>
+          ) : <Empty title={q || cat ? "ვერაფერი მოიძებნა" : "ბიბლიოთეკა ჯერ ცარიელია"}>{(q || cat) && <Link href="/library" className="btn ghost sm">ფილტრის გასუფთავება</Link>}</Empty>}
           {isStaff && (
-            <div style={{ display: "grid", gap: 24, alignContent: "start" }}>
+            <div className="stack">
               <div className="pane"><h2>ფაილის დამატება</h2><LibraryUpload categories={cats} /></div>
               <form className="pane" action={addLink}>
                 <h2>ბმულის დამატება</h2>

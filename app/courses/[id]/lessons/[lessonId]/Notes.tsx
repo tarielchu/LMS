@@ -25,10 +25,10 @@ export default function Notes({ lessonId, initial }: { lessonId: string; initial
   }, [text, lessonId]);
   return (
     <div className="pane">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ margin: 0 }}>📝 ჩემი ჩანიშვნები</h3>
+      <div className="row between">
+        <h2 style={{ margin: 0 }}>ჩემი ჩანიშვნები</h2>
         <span className="small muted" aria-live="polite">
-          {state === "saving" ? "ინახება…" : state === "saved" ? "შენახულია ✓" : state === "error" ? "ვერ შეინახა" : ""}
+          {state === "saving" ? "ინახება…" : state === "saved" ? "შენახულია" : state === "error" ? "ვერ შეინახა" : ""}
         </span>
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="მნიშვნელოვანი მომენტები, კითხვები… მხოლოდ შენ ხედავ."

@@ -26,7 +26,7 @@ export default async function AdminCourses({ searchParams }: { searchParams: Pro
       {error && <div className="notice bad">{error}</div>}
       <div className="scroll">
         <table>
-          <thead><tr><th>კურსი</th><th>ტრენერი</th><th>გაკვ.</th><th>ჩარიცხ.</th><th>დაასრ.</th><th>სტატუსი</th><th></th></tr></thead>
+          <thead><tr><th>კურსი</th><th>ტრენერი</th><th>გაკვეთილი</th><th>მსმენელი</th><th>დაასრულა</th><th>მდგომარეობა</th><th><span className="sr">მოქმედება</span></th></tr></thead>
           <tbody>
             {courses?.map((c) => (
               <tr key={c.id}>
@@ -50,9 +50,10 @@ export default async function AdminCourses({ searchParams }: { searchParams: Pro
                   <form action={setPublished}>
                     <input type="hidden" name="course" value={c.id} />
                     <input type="hidden" name="published" value={c.published ? "0" : "1"} />
-                    <SubmitButton className={`sm ${c.published ? "" : "ghost"}`} title={c.published ? "გამოქვეყნების გაუქმება" : "გამოქვეყნება"}>
-                      {c.published ? "გამოქვეყნებული" : "მონახაზი"}
-                    </SubmitButton>
+                    <span className="row" style={{ flexWrap: "nowrap" }}>
+                      <span className={`tag ${c.published ? "ok" : "gray"}`}>{c.published ? "გამოქვეყნებული" : "მონახაზი"}</span>
+                      <SubmitButton className="linkbtn" aria-label={`${c.title}: ${c.published ? "მოხსნა" : "გამოქვეყნება"}`}>{c.published ? "მოხსნა" : "გამოქვეყნება"}</SubmitButton>
+                    </span>
                   </form>
                 </td>
                 <td>

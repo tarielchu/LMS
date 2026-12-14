@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { tbilisi } from "@/lib/cal";
 import AutoRefresh from "@/components/AutoRefresh";
+import Icon from "@/components/Icon";
 import { toggleAttendance } from "../../../../actions";
 
 // Shown on the classroom screen: QR + code for check-in, live attendance list.
@@ -23,24 +24,24 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
   return (
     <section className="band">
       <div className="wrap">
-        <Link href={`/trainer/courses/${id}?tab=sessions`} className="small muted">← შეხვედრები</Link>
+        <Link href={`/trainer/courses/${id}?tab=sessions`} className="back"><Icon n="left" size={18} />შეხვედრები</Link>
         <div className="two" style={{ marginTop: 12 }}>
           <div className="pane" style={{ textAlign: "center" }}>
             <p className="muted" style={{ margin: 0 }}>{s.courses.title} · {tbilisi(s.starts_at)}</p>
             <h1>{s.title}</h1>
             <p>დაასკანერე და დაადასტურე დასწრება</p>
             <div style={{ background: "#fff", borderRadius: 16, padding: 16, maxWidth: 360, margin: "0 auto" }} dangerouslySetInnerHTML={{ __html: svg }} />
-            <p style={{ fontSize: 40, fontWeight: 800, letterSpacing: 8, margin: "12px 0 0" }}>{code as string}</p>
+            <p className="code" style={{ fontSize: 44, letterSpacing: 8, margin: "12px 0 0" }}>{code as string}</p>
             <p className="small muted">ან გახსენი {url.split("?")[0].replace(/^https?:\/\//, "")} და შეიყვანე კოდი</p>
           </div>
           <div className="pane">
-            <h2>დასწრება · {here.size}/{learners?.length ?? 0}</h2>
+            <h2>დასწრება: {here.size} / {learners?.length ?? 0}</h2>
             <AutoRefresh seconds={5} />
             <p className="small muted">სია თავისით განახლდება. ხელით მონიშვნაც შეგიძლია.</p>
             {learners?.map((l) => (
-              <form key={l.user_id} action={toggleAttendance.bind(null, id, sid, l.user_id, !here.has(l.user_id))} className="row" style={{ justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+              <form key={l.user_id} action={toggleAttendance.bind(null, id, sid, l.user_id, !here.has(l.user_id))} className="row between" style={{ padding: "8px 0", borderTop: "1px solid var(--line2)" }}>
                 <span>{l.profiles?.full_name || l.profiles?.email || "—"}</span>
-                <button className={`sm ${here.has(l.user_id) ? "" : "ghost"}`}>{here.has(l.user_id) ? "✓ ესწრება" : "მონიშვნა"}</button>
+                <button className={`sm ${here.has(l.user_id) ? "" : "ghost"}`}>{here.has(l.user_id) ? <><Icon n="check" size={17} />ესწრება</> : "მონიშვნა"}</button>
               </form>
             ))}
             {!learners?.length && <p className="muted small">ჯერ არავინაა ჩარიცხული. QR-ით დასწრება ავტომატურად ჩარიცხავს.</p>}

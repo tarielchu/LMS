@@ -4,6 +4,7 @@ import { fmtDate } from "@/lib/format";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
 import { createUser, setName, setRole } from "../actions";
 import SubmitButton from "@/components/SubmitButton";
+import Icon from "@/components/Icon";
 
 const ROLES = [["learner", "მსმენელი"], ["trainer", "ტრენერი"], ["admin", "ადმინისტრატორი"]] as const;
 const PAGE = 50;
@@ -27,9 +28,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   const backUrl = qs(p);
 
   return (
-    <div style={{ display: "grid", gap: 24 }}>
+    <div className="stack">
     <details className="pane" open={!!error && !users?.length ? true : undefined}>
-      <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 18 }}>+ ახალი მომხმარებლის დამატება</summary>
+      <summary className="sum">ახალი მომხმარებლის დამატება</summary>
       <form action={createUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: "0 14px", marginTop: 6 }}>
         <div><label htmlFor="nu_name">სახელი და გვარი</label><input id="nu_name" name="full_name" required /></div>
         <div><label htmlFor="nu_email">ელ. ფოსტა</label><input id="nu_email" name="email" type="email" required autoComplete="off" /></div>
@@ -37,12 +38,12 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         <div><label htmlFor="nu_role">როლი</label>
           <select id="nu_role" name="role" defaultValue="learner">{ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         </div>
-        <div style={{ alignSelf: "end", marginTop: 12 }}><SubmitButton className="acc">შექმნა</SubmitButton></div>
+        <div style={{ alignSelf: "end", marginTop: 12 }}><SubmitButton>ანგარიშის შექმნა</SubmitButton></div>
       </form>
       <p className="small muted" style={{ marginBottom: 0 }}>ანგარიში მაშინვე აქტიურია, ელფოსტის დადასტურება არ სჭირდება. პაროლი თავად გადაეცი მომხმარებელს.</p>
     </details>
     <div className="pane">
-      <div className="row" style={{ justifyContent: "space-between" }}>
+      <div className="row between">
         <h2 style={{ margin: 0 }}>მომხმარებლები <span className="muted small">({count ?? 0})</span></h2>
         <form className="row">
           <input name="q" defaultValue={q} placeholder="სახელი ან ელ. ფოსტა" aria-label="ძიება" style={{ width: 240 }} />
@@ -62,7 +63,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
             {users?.map((u) => (
               <tr key={u.id}>
                 <td><b>{u.full_name || "—"}</b>{u.id === profile?.id && <span className="small muted"> (შენ)</span>}
-                  <details className="small"><summary style={{ cursor: "pointer", color: "var(--blue)" }}>სახელის შესწორება</summary>
+                  <details className="small"><summary className="sum">სახელის შესწორება</summary>
                     <form action={setName} style={{ minWidth: 220, marginTop: 6 }}>
                       <input type="hidden" name="user" value={u.id} />
                       <input type="hidden" name="back" value={backUrl} />
@@ -93,9 +94,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       </div>
       {pages > 1 && (
         <div className="row" style={{ marginTop: 14 }}>
-          {p > 1 && <Link className="btn ghost sm" href={qs(p - 1)}>← წინა</Link>}
+          {p > 1 && <Link className="btn ghost sm" href={qs(p - 1)}><Icon n="left" size={17} />წინა</Link>}
           <span className="small muted">{p} / {pages}</span>
-          {p < pages && <Link className="btn ghost sm" href={qs(p + 1)}>შემდეგი →</Link>}
+          {p < pages && <Link className="btn ghost sm" href={qs(p + 1)}>შემდეგი<Icon n="right" size={17} /></Link>}
         </div>
       )}
     </div>

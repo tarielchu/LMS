@@ -41,6 +41,7 @@ export async function createCourse(fd: FormData) {
       hours: Number(fd.get("hours")) || 1,
       cover_color: String(fd.get("cover_color") ?? "#0c69b7"),
       trainer_id: profile!.id,
+      catalog_id: Number(fd.get("catalog_id")) || null,   // made from a training of the academy's catalogue
     })
     .select("id")
     .single();

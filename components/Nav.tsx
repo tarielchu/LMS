@@ -2,27 +2,47 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import Icon, { type IconName } from "./Icon";
 
-export default function Nav({ links }: { links: [string, string][] }) {
+export type NavItem = [href: string, label: string, icon: IconName];
+
+// an online course belongs to the catalogue, whichever address it has
+const isOn = (path: string, href: string) =>
+  href === "/" ? path === "/" : path.startsWith(href) || (href === "/catalog" && (path.startsWith("/courses") || path.startsWith("/trainers")));
+
+export default function Nav({ links }: { links: NavItem[] }) {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
   useEffect(() => {
-    setOpen(false);
     // close any open header popover after navigation
     document.querySelectorAll("details.hd-menu[open]").forEach((d) => d.removeAttribute("open"));
   }, [path]);
-  const on = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  useEffect(() => {
+    // …and after a click elsewhere or Escape
+    const away = (e: MouseEvent) => document.querySelectorAll("details.hd-menu[open]").forEach((d) => { if (!d.contains(e.target as Node)) d.removeAttribute("open"); });
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") document.querySelectorAll("details.hd-menu[open]").forEach((d) => d.removeAttribute("open")); };
+    document.addEventListener("click", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("click", away); document.removeEventListener("keydown", esc); };
+  }, []);
   return (
-    <>
-      <button type="button" className="icon-btn burger" aria-label="მენიუ" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-      </button>
-      <nav className={`main ${open ? "open" : ""}`}>
-        {links.map(([href, label]) => (
-          <Link key={href} href={href} className={on(href) ? "on" : ""} aria-current={on(href) ? "page" : undefined}>{label}</Link>
-        ))}
-      </nav>
-    </>
+    <nav className="main" aria-label="მთავარი მენიუ">
+      {links.map(([href, label]) => (
+        <Link key={href} href={href} className={isOn(path, href) ? "on" : ""} aria-current={isOn(path, href) ? "page" : undefined}>{label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+export function TabBar({ items }: { items: NavItem[] }) {
+  const path = usePathname();
+  return (
+    <nav className="tabbar" aria-label="მენიუ">
+      {items.map(([href, label, icon]) => (
+        <Link key={href} href={href} className={isOn(path, href) ? "on" : ""} aria-current={isOn(path, href) ? "page" : undefined}>
+          <Icon n={icon} size={22} />{label}
+        </Link>
+      ))}
+    </nav>
   );
 }

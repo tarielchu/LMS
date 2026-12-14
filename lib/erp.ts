@@ -1,15 +1,18 @@
-// The one-way link to the academy's ERP: reads its list of marked trainings and hands it to the database (erp_sync).
-// Used by the admin's page and by the hourly run (netlify/functions/erp-sync.mts), so nothing here may need Next.js.
+// The one-way link to the academy's ERP: reads its list of marked trainings and its course catalogue and hands them to the
+// database (erp_sync, erp_catalog_sync). Used by the admin's page and by the hourly run (netlify/functions/erp-sync.mts), so
+// nothing here may need Next.js. Signing in with the ERP account: app/auth/erp and supabase/functions/erp-signin.
 
-export type ErpResult = { trainings: number; new: number; closed: number; matched: number; people: number; waiting: number };
-type Rpc = (args: { p_feed: unknown; p_key?: string }) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+export type ErpResult = { trainings: number; new: number; closed: number; matched: number; people: number; waiting: number; courses?: number; gone?: number };
+type Fn = "erp_sync" | "erp_catalog_sync";
+type Rpc = (fn: Fn, args: { p_feed: unknown; p_key?: string }) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
 export const erpReady = () => !!process.env.ERP_FEED_URL && !!process.env.ERP_FEED_KEY;
+export const erpSite = () => process.env.ERP_SITE || new URL(process.env.ERP_FEED_URL ?? "https://emofa.ge").origin;
+export const ERP_COOKIE = "erp_in";
+// an address inside this site, whatever was asked
+export const safePath = (n: unknown) => { const s = String(n ?? "/"); return /^\/(?![/\\])/.test(s) ? s : "/"; };
 
-export async function syncErp(rpc: Rpc, withKey = false): Promise<{ result?: ErpResult; error?: string }> {
-  const url = process.env.ERP_FEED_URL, key = process.env.ERP_FEED_KEY;
-  if (!url || !key) return { error: "ERP-ის მისამართი და გასაღები ჯერ არ არის ჩაწერილი." };
-  let feed: unknown;
+async function read(url: string, key: string): Promise<{ feed?: Record<string, unknown>; error?: string }> {
   try {
     const r = await fetch(url, {
       method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000), body: "{}",
@@ -19,12 +22,27 @@ export async function syncErp(rpc: Rpc, withKey = false): Promise<{ result?: Erp
       console.error("ERP:", r.status, (await r.text()).slice(0, 300));
       return { error: r.status < 500 ? "ERP-მა სია არ მოგვცა: შეამოწმე მისამართი და გასაღები." : "ERP ახლა არ პასუხობს. სცადე მოგვიანებით." };
     }
-    feed = await r.json();
+    return { feed: await r.json() };
   } catch (e) {
     console.error("ERP:", e);
     return { error: "ERP-თან დაკავშირება ვერ მოხერხდა. სცადე მოგვიანებით." };
   }
-  const { data, error } = await rpc({ p_feed: feed, ...(withKey && { p_key: key }) });
-  if (error) { console.error("erp_sync:", error.message); return { error: `მიღებული სია ვერ ჩაიწერა: ${error.message}` }; }
-  return { result: data as ErpResult };
+}
+
+export async function syncErp(rpc: Rpc, withKey = false): Promise<{ result?: ErpResult; error?: string }> {
+  const url = process.env.ERP_FEED_URL, key = process.env.ERP_FEED_KEY;
+  if (!url || !key) return { error: "ERP-ის მისამართი და გასაღები ჯერ არ არის ჩაწერილი." };
+  const save = async (fn: Fn, feed: unknown): Promise<{ data?: ErpResult; error?: string }> => {
+    const { data, error } = await rpc(fn, { p_feed: feed, ...(withKey && { p_key: key }) });
+    if (!error) return { data: data as ErpResult };
+    console.error(`${fn}:`, error.message);
+    return { error: `მიღებული სია ვერ ჩაიწერა: ${error.message}` };
+  };
+  // the two lists do not depend on each other: if one fails, the other is still brought
+  const [a, b] = await Promise.all([read(url, key), read(url.replace(/erp_lms_feed$/, "erp_lms_catalog"), key)]);
+  const trainings = a.feed ? await save("erp_sync", a.feed) : { data: undefined, error: a.error };
+  const catalog = b.feed ? await save("erp_catalog_sync", { ...b.feed, site: erpSite() }) : { data: undefined, error: b.error };
+  const error = trainings.error ?? catalog.error;
+  if (error) return { error };
+  return { result: { ...trainings.data!, ...catalog.data } };
 }

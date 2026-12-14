@@ -1,5 +1,5 @@
 // Emofa LMS service worker: app shell + offline reading of pages you have opened.
-const V = "emofa-v2";
+const V = "emofa-v3";
 const PAGES = "emofa-pages"; // one person's pages; components/PwaRegister.tsx deletes them when another person (or nobody) is signed in
 const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // there the file names do not change with the code
 const SHELL = ["/offline.html", "/icon-192.png", "/manifest.webmanifest"];
@@ -26,7 +26,7 @@ self.addEventListener("fetch", (e) => {
   if (r.mode === "navigate") {
     // network first; keep a copy of lesson/course pages for offline reading
     e.respondWith(fetch(r).then((res) => {
-      if (res.ok && /^\/(courses|plan|library|calendar|profile)/.test(url.pathname)) {
+      if (res.ok && /^\/($|courses|catalog|library|calendar|profile)/.test(url.pathname)) {
         const copy = res.clone(); caches.open(PAGES).then((c) => c.put(r, copy));
       }
       return res;

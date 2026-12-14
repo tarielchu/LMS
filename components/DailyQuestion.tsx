@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { answerDaily } from "@/app/plan/actions";
+import { answerDaily } from "@/app/actions";
 
 type DQ = { id: string; prompt: string; options: string[]; course: string; answered: boolean; correct: boolean | null; correct_index: number | null };
 
@@ -12,11 +12,9 @@ export default function DailyQuestion({ q }: { q: DQ }) {
   const [pending, start] = useTransition();
   const done = state.correct !== null;
   return (
-    <div className="pane daily">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h3 style={{ margin: 0 }}>🎯 დღის კითხვა</h3>
-        <span className="small muted">{q.course} · +10 XP</span>
-      </div>
+    <div className="pane">
+      <div className="sec-head" style={{ marginBottom: 2 }}><h2>დღის კითხვა</h2><span className="tag">+10 XP</span></div>
+      <span className="small muted">{q.course}</span>
       <p style={{ fontWeight: 600, margin: "10px 0 4px" }}>{q.prompt}</p>
       {q.options.map((o, i) => (
         <button key={i} type="button" disabled={done || pending}
@@ -28,10 +26,10 @@ export default function DailyQuestion({ q }: { q: DQ }) {
               if (r && !("error" in r)) setState({ picked: i, correct: r.correct, ci: r.correct_index });
             });
           }}>
-          {o}
+          <span className="k" aria-hidden>{["ა", "ბ", "გ", "დ", "ე", "ვ"][i] ?? i + 1}</span>{o}
         </button>
       ))}
-      {done && <div className={`notice ${state.correct ? "ok" : "bad"}`} aria-live="polite">{state.correct ? "სწორია! +10 XP. ხვალ ახალი კითხვა დაგხვდება." : "ამჯერად ვერ გამოიცანი. სწორი პასუხი მონიშნულია მწვანედ."}</div>}
+      {done && <div className={`notice ${state.correct ? "ok" : "bad"}`} aria-live="polite">{state.correct ? "სწორია! +10 XP. ხვალ ახალი კითხვა დაგხვდება." : "ეს პასუხი არ არის სწორი. სწორი მწვანედ არის მონიშნული."}</div>}
     </div>
   );
 }

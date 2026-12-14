@@ -17,7 +17,7 @@ export default async function AdminHome() {
   const max = Math.max(1, ...s.activity.map((a) => a.lessons));
   const rate = s.enrollments ? Math.round((100 * s.completions) / s.enrollments) : 0;
   return (
-    <div style={{ display: "grid", gap: 24 }}>
+    <div className="stack">
       <div className="stats">
         <div className="stat hi"><b>{s.users}</b><span>მომხმარებელი · +{s.new_users_7d} ამ კვირაში</span></div>
         <div className="stat"><b>{s.published}/{s.courses}</b><span>გამოქვეყნებული კურსი</span></div>
@@ -44,7 +44,7 @@ export default async function AdminHome() {
           <h2>მომხმარებლები</h2>
           {([["მსმენელი", s.learners, "learner"], ["ტრენერი", s.trainers, "trainer"], ["ადმინისტრატორი", s.admins, "admin"]] as const).map(([l, n, r]) => (
             <div key={r} style={{ margin: "12px 0" }}>
-              <div className="row" style={{ justifyContent: "space-between" }}><span className={`role ${r}`}>{l}</span><b>{n}</b></div>
+              <div className="row between"><span className={`role ${r}`}>{l}</span><b>{n}</b></div>
               <div className="pb" style={{ marginTop: 6 }}><i style={{ width: `${(100 * n) / Math.max(1, s.users)}%` }} /></div>
             </div>
           ))}
