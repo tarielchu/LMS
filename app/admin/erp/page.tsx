@@ -38,17 +38,19 @@ export default async function AdminErp({ searchParams }: { searchParams: Promise
           <form action={syncFromErp}><SubmitButton disabled={!ready}>განახლება</SubmitButton></form>
         </div>
         <p className="small muted">
-          ERP-დან სამი სია მოდის. პირველი არის კურსების კატალოგი: სახელი, საათები, სილაბუსი და დაწყების თარიღები. მეორე არის
+          ERP-დან ოთხი სია მოდის. პირველი არის კურსების კატალოგი: სახელი, საათები, სილაბუსი და დაწყების თარიღები. მეორე არის
           აკადემიის ტრენერები: მისამართის მხოლოდ ანაბეჭდი, თვითონ ელფოსტა არა. ვინც იმ ელფოსტით შემოვა, ტრენერის როლს თავისით
           მიიღებს. მესამე არის კოორდინატორის მონიშნული ტრენინგები: შეხვედრების დრო და ოთახი, ტრენერებისა და მონაწილეების სახელი
-          და ელფოსტა. უკან, ERP-ში, არაფერი იწერება. სიები თავისითაც ახლდება, საათში ერთხელ.
+          და ელფოსტა. მეოთხე არის ERP-ის მოქმედი ანგარიშების ნომრები: ვისი ანგარიშიც ERP-ში დაიხურა, აქედანაც გამოდის, მისი კურსები
+          და შედეგები კი რჩება. უკან, ERP-ში, არაფერი იწერება. სიები თავისითაც ახლდება, საათში ერთხელ.
         </p>
         {!ready && <div className="notice">ERP-ის მისამართი და გასაღები საიტის პარამეტრებში ჯერ არ არის ჩაწერილი.</div>}
         {error && <div className="notice bad">{error}</div>}
         {ok && <div className="notice ok">სია განახლდა.</div>}
         <p className="small" style={{ marginBottom: 0 }}>
           {log ? <>ბოლო განახლება: <b>{tbilisi(log.at)}</b> · {log.result.trainings} ტრენინგი · {log.result.people} მონაწილე, აქედან {log.result.waiting} ჯერ არ დარეგისტრირებულა
-            {log.result.trainers != null && <> · ტრენერების ელფოსტა: {log.result.trainers}{log.result.new_trainers ? <>, ახლა გახდა ტრენერი: {log.result.new_trainers}</> : null}</>}</>
+            {log.result.trainers != null && <> · ტრენერების ელფოსტა: {log.result.trainers}{log.result.new_trainers ? <>, ახლა გახდა ტრენერი: {log.result.new_trainers}</> : null}</>}
+            {log.result.shut ? <> · ERP-ში დაიხურა და აქედან გამოვიდა: {log.result.shut}</> : null}</>
             : "ჯერ არ განახლებულა."}
         </p>
       </div>

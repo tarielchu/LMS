@@ -2,7 +2,7 @@
 // database (erp_sync, erp_catalog_sync). Used by the admin's page and by the hourly run (netlify/functions/erp-sync.mts), so
 // nothing here may need Next.js. Signing in with the ERP account: app/auth/erp and supabase/functions/erp-signin.
 
-export type ErpResult = { trainings: number; new: number; closed: number; matched: number; people: number; waiting: number; courses?: number; gone?: number; trainers?: number; new_trainers?: number };
+export type ErpResult = { trainings: number; new: number; closed: number; matched: number; people: number; waiting: number; courses?: number; gone?: number; trainers?: number; new_trainers?: number; staff?: number; shut?: number; ended?: number };
 type Fn = "erp_sync" | "erp_catalog_sync";
 type Rpc = (fn: Fn, args: { p_feed: unknown; p_key?: string }) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
