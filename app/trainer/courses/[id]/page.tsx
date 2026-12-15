@@ -93,8 +93,8 @@ export default async function EditCourse({ params, searchParams }: {
         </div>
         <p className="small muted" style={{ margin: "8px 0 0" }}>{course.source === "erp"
           ? `აკადემიის ტრენინგი${course.erp_code ? ` ${course.erp_code}` : ""} · ${course.erp_closed_at ? "ERP-ში მოხსნილია და მსმენელებისთვის დახურულია" : course.published ? "გამოქვეყნებულია, ხედავენ მხოლოდ ამ ტრენინგის მონაწილეები" : "მონახაზი: გაკვეთილები მონაწილეებს ჯერ არ ეხსნებათ"}`
-          : course.published ? "კურსი გამოქვეყნებულია კატალოგში." : "მონახაზი: კურსს მხოლოდ შენ ხედავ."}</p>
-        {course.source === "erp" && !course.erp_closed_at && <p className="small muted">სახელი, აღწერა, საათები, შეხვედრები და მონაწილეების სია ERP-დან მოდის. რასაც აქ თავად შეცვლი (სახელი, აღწერა, საათები), განახლება აღარ გადააწერს. სერტიფიკატს ERP გასცემს.</p>}
+          : course.published ? "კურსი გამოქვეყნებულია კატალოგში." : "მონახაზი: კურსს მხოლოდ თქვენ ხედავთ."}</p>
+        {course.source === "erp" && !course.erp_closed_at && <p className="small muted">სახელი, აღწერა, საათები, შეხვედრები და მონაწილეების სია ERP-დან მოდის. რასაც აქ თავად შეცვლით (სახელი, აღწერა, საათები), განახლება აღარ გადააწერს. სერტიფიკატს ERP გასცემს.</p>}
         {info && <div className="notice ok">{info}</div>}
         {error && <div className="notice bad">{error}</div>}
         <nav className="tabs" aria-label="კურსის მართვა">
@@ -131,10 +131,10 @@ export default async function EditCourse({ params, searchParams }: {
                     <summary>რედაქტირება</summary>
                     <form action={updateLesson.bind(null, id, l.id)}>
                       <label>სათაური</label><input name="title" defaultValue={l.title} required />
-                      {l.kind === "video" && (<><label>ვიდეოს ბმული (YouTube, Vimeo) ან ატვირთე ქვემოთ</label><input name="video_url" defaultValue={l.video_url?.startsWith("storage:") ? "" : l.video_url ?? ""} placeholder={l.video_url?.startsWith("storage:") ? "ატვირთული ვიდეო" : ""} /></>)}
+                      {l.kind === "video" && (<><label>ვიდეოს ბმული (YouTube, Vimeo) ან ატვირთეთ ქვემოთ</label><input name="video_url" defaultValue={l.video_url?.startsWith("storage:") ? "" : l.video_url ?? ""} placeholder={l.video_url?.startsWith("storage:") ? "ატვირთული ვიდეო" : ""} /></>)}
                       {l.kind === "exam" && (<><label>ტესტირების სესია</label>
                         <select name="exam_session_id" defaultValue={l.exam_session_id ?? ""}>
-                          <option value="">— აირჩიე —</option>
+                          <option value="">— აირჩიეთ —</option>
                           {exams.map((e) => <option key={e.id} value={e.id}>{examLabel(e)}</option>)}
                         </select></>)}
                       <label>{l.kind === "reading" ? "ტექსტი" : "აღწერა / შენიშვნა"}</label><textarea name="body" rows={l.kind === "reading" ? 8 : 3} defaultValue={l.body} />
@@ -192,7 +192,7 @@ export default async function EditCourse({ params, searchParams }: {
                       <form action={importQuestions.bind(null, id, l.id)} style={{ marginTop: 12 }}>
                         <b>იმპორტი Excel-იდან</b>
                         <p className="small muted" style={{ margin: "4px 0" }}>
-                          Excel-ში სვეტები ასე დაალაგე: <b>კითხვა | თემა | სწორის ნომერი | პასუხი 1 | პასუხი 2 | …</b>. მონიშნე სტრიქონები, დააკოპირე და ჩასვი აქ.
+                          Excel-ში სვეტები ასე დაალაგეთ: <b>კითხვა | თემა | სწორის ნომერი | პასუხი 1 | პასუხი 2 | …</b>. მონიშნეთ სტრიქონები, დააკოპირეთ და ჩასვით აქ.
                         </p>
                         <textarea name="rows" rows={4} required placeholder={"რა არის ბიუჯეტი?\tსაფუძვლები\t2\tსესხი\tშემოსავლებისა და ხარჯების გეგმა\tგადასახადი"} />
                         <SubmitButton className="sm" style={{ marginTop: 6 }}>იმპორტი</SubmitButton>
@@ -218,7 +218,7 @@ export default async function EditCourse({ params, searchParams }: {
                   </div>
                   <label>ტესტირების სესია (მხოლოდ გამოცდისთვის)</label>
                   <select name="exam_session_id" defaultValue="">
-                    <option value="">— აირჩიე —</option>
+                    <option value="">— აირჩიეთ —</option>
                     {exams.map((e) => <option key={e.id} value={e.id}>{examLabel(e)}</option>)}
                   </select>
                   <SubmitButton style={{ marginTop: 12 }}>გაკვეთილის დამატება</SubmitButton>
@@ -343,7 +343,7 @@ export default async function EditCourse({ params, searchParams }: {
             </div>
             <div className="pane">
               <h2>სწავლების ეფექტიანობა</h2>
-              <p className="small muted">საწყისი ტესტის (კურსამდე) და საბოლოო ტესტის შედეგების შედარება. მონიშნე ქვიზი „საწყის“ ან „საბოლოო“ ტესტად გაკვეთილის რედაქტირებისას.</p>
+              <p className="small muted">საწყისი ტესტის (კურსამდე) და საბოლოო ტესტის შედეგების შედარება. მონიშნეთ ქვიზი „საწყის“ ან „საბოლოო“ ტესტად გაკვეთილის რედაქტირებისას.</p>
               {avgGain != null && <div className="stat hi" style={{ margin: "10px 0" }}><b>{avgGain > 0 ? "+" : ""}{avgGain} პუნქტი</b><span>საშუალო ზრდა ({both.length} მსმენელი)</span></div>}
               <div className="scroll">
                 <table>
@@ -385,7 +385,7 @@ export default async function EditCourse({ params, searchParams }: {
             </div>
             <SubmitButton style={{ marginTop: 16 }}>შენახვა</SubmitButton>
             <h3 style={{ marginTop: 28 }}>ჩარიცხვის ბმული და QR</h3>
-            <p className="small muted">აჩვენე აუდიტორიაში: მსმენელი დაასკანერებს და პირდაპირ კურსზე ჩაირიცხება.</p>
+            <p className="small muted">აჩვენეთ აუდიტორიაში: მსმენელი დაასკანერებს და პირდაპირ კურსზე ჩაირიცხება.</p>
             <Link className="btn ghost" href={`/courses/${id}/qr`} target="_blank">QR კოდის გახსნა</Link>
           </form>
         )}

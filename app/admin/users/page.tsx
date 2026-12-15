@@ -40,7 +40,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         </div>
         <div style={{ alignSelf: "end", marginTop: 12 }}><SubmitButton>ანგარიშის შექმნა</SubmitButton></div>
       </form>
-      <p className="small muted" style={{ marginBottom: 0 }}>ანგარიში მაშინვე აქტიურია, ელფოსტის დადასტურება არ სჭირდება. პაროლი თავად გადაეცი მომხმარებელს.</p>
+      <p className="small muted" style={{ marginBottom: 0 }}>ანგარიში მაშინვე აქტიურია, ელფოსტის დადასტურება არ სჭირდება. პაროლი თავად გადაეცით მომხმარებელს.</p>
     </details>
     <div className="pane">
       <div className="row between">
@@ -62,7 +62,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
           <tbody>
             {users?.map((u) => (
               <tr key={u.id}>
-                <td><b>{u.full_name || "—"}</b>{u.id === profile?.id && <span className="small muted"> (შენ)</span>}
+                <td><b>{u.full_name || "—"}</b>{u.id === profile?.id && <span className="small muted"> (თქვენ)</span>}
                   <details className="small"><summary className="sum">სახელის შესწორება</summary>
                     <form action={setName} style={{ minWidth: 220, marginTop: 6 }}>
                       <input type="hidden" name="user" value={u.id} />

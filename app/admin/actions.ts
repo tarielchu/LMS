@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { syncErp } from "@/lib/erp";
+import { dbError } from "@/lib/format";
 
 async function admin() {
   const me = await getMe();
@@ -12,7 +13,7 @@ async function admin() {
 }
 const back = (path: string, err?: string | null) => {
   revalidatePath(path);
-  redirect(err ? `${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(err)}` : path);
+  redirect(err ? `${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(dbError(err))}` : path);
 };
 
 export async function syncFromErp() {
@@ -75,7 +76,7 @@ export async function renameCategory(fd: FormData) {
 export async function deleteCategory(fd: FormData) {
   const { supabase } = await admin();
   const { error } = await supabase.from("categories").delete().eq("id", Number(fd.get("id")));
-  back("/admin/categories", error ? (error.code === "23503" ? "ამ კატეგორიაში კურსებია. ჯერ კურსები გადაიტანე." : error.message) : null);
+  back("/admin/categories", error ? (error.code === "23503" ? "ამ კატეგორიაში კურსებია. ჯერ კურსები გადაიტანეთ." : error.message) : null);
 }
 
 export async function createUser(fd: FormData) {

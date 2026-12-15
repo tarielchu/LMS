@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ erpId: st
   return { title: c?.title ?? "ტრენინგი" };
 }
 
-const PARTS: [keyof Syl, string][] = [["goal", "მიზანი"], ["audience", "ვისთვის არის"], ["outcomes", "რას ისწავლი"], ["topics", "საკითხები"], ["methods", "სწავლის მეთოდები"], ["assessment", "შეფასება"]];
+const PARTS: [keyof Syl, string][] = [["goal", "მიზანი"], ["audience", "ვისთვის არის"], ["outcomes", "რას ისწავლით"], ["topics", "საკითხები"], ["methods", "სწავლის მეთოდები"], ["assessment", "შეფასება"]];
 
 export default async function AcademyCourse({ params }: { params: Promise<{ erpId: string }> }) {
   const { supabase, profile, c } = await load((await params).erpId);
@@ -95,7 +95,7 @@ export default async function AcademyCourse({ params }: { params: Promise<{ erpI
             {isTrainer && (
               <div className="pane">
                 <h3>ტრენერისთვის</h3>
-                <p className="small muted">შექმენი ამ ტრენინგის ონლაინ ვერსია. სახელი, საათები და აღწერა თავისით შეივსება.</p>
+                <p className="small muted">შექმენით ამ ტრენინგის ონლაინ ვერსია. სახელი, საათები და აღწერა თავისით შეივსება.</p>
                 <Link className="btn ghost wide" href={`/trainer?from=${c.erp_id}#new`}>ონლაინ კურსის შექმნა</Link>
               </div>
             )}

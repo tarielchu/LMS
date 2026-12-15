@@ -20,12 +20,12 @@ async function read(url: string, key: string): Promise<{ feed?: Record<string, u
     });
     if (!r.ok) {
       console.error("ERP:", r.status, (await r.text()).slice(0, 300));
-      return { error: r.status < 500 ? "ERP-მა სია არ მოგვცა: შეამოწმე მისამართი და გასაღები." : "ERP ახლა არ პასუხობს. სცადე მოგვიანებით." };
+      return { error: r.status < 500 ? "ERP-მა სია არ მოგვცა: შეამოწმეთ მისამართი და გასაღები." : "ERP ახლა არ პასუხობს. სცადეთ მოგვიანებით." };
     }
     return { feed: await r.json() };
   } catch (e) {
     console.error("ERP:", e);
-    return { error: "ERP-თან დაკავშირება ვერ მოხერხდა. სცადე მოგვიანებით." };
+    return { error: "ERP-თან დაკავშირება ვერ მოხერხდა. სცადეთ მოგვიანებით." };
   }
 }
 

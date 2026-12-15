@@ -31,7 +31,7 @@ export default function Notes({ lessonId, initial }: { lessonId: string; initial
           {state === "saving" ? "ინახება…" : state === "saved" ? "შენახულია" : state === "error" ? "ვერ შეინახა" : ""}
         </span>
       </div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="მნიშვნელოვანი მომენტები, კითხვები… მხოლოდ შენ ხედავ."
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="მნიშვნელოვანი მომენტები, კითხვები… მხოლოდ თქვენ ხედავთ."
         aria-label="ჩანიშვნები" style={{ marginTop: 10 }} />
     </div>
   );

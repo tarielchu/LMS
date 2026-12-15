@@ -6,7 +6,7 @@ import { updatePassword } from "../login/actions";
 export default async function ResetPassword({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const { user } = await getMe();
-  if (!user) redirect(`/login?mode=forgot&error=${encodeURIComponent("ბმული ვადაგასულია. მოითხოვე ახალი.")}`);
+  if (!user) redirect(`/login?mode=forgot&error=${encodeURIComponent("ბმული ვადაგასულია. მოითხოვეთ ახალი.")}`);
   return (
     <section className="band">
       <div className="wrap" style={{ maxWidth: 460, paddingBlock: 20 }}>
@@ -16,7 +16,7 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
           {error && <div className="notice bad">{error}</div>}
           <label htmlFor="password">ახალი პაროლი</label>
           <input id="password" name="password" type="password" minLength={8} required autoComplete="new-password" />
-          <label htmlFor="password2">გაიმეორე პაროლი</label>
+          <label htmlFor="password2">გაიმეორეთ პაროლი</label>
           <input id="password2" name="password2" type="password" minLength={8} required autoComplete="new-password" />
           <SubmitButton className="wide" style={{ marginTop: 18 }}>შენახვა</SubmitButton>
         </form>

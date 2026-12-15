@@ -31,7 +31,7 @@ export default async function Checkin({ params, searchParams }: { params: Promis
             </>
           ) : (
             <form action={checkin.bind(null, sid)}>
-              {bad && <div className="notice bad">{bad === "list" ? "ამ ტრენინგის სიაში შენი ელფოსტა არ არის. შედი იმ ელფოსტით, რომელიც აკადემიას მიეცი, ან მიმართე კოორდინატორს." : "კოდი არასწორია. გადაამოწმე ტრენერთან."}</div>}
+              {bad && <div className="notice bad">{bad === "list" ? "ამ ტრენინგის სიაში თქვენი ელფოსტა არ არის. შედით იმ ელფოსტით, რომელიც აკადემიას მიეცით, ან მიმართეთ კოორდინატორს." : "კოდი არასწორია. გადაამოწმეთ ტრენერთან."}</div>}
               <label htmlFor="code">კოდი (ჩანს ეკრანზე)</label>
               <input id="code" name="code" defaultValue={code} required style={{ textAlign: "center", fontSize: 24, letterSpacing: 4, textTransform: "uppercase" }} />
               <SubmitButton className="wide" style={{ marginTop: 14 }}>დადასტურება</SubmitButton>

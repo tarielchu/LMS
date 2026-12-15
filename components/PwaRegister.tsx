@@ -22,7 +22,7 @@ export default function PwaRegister({ user }: { user: string | null }) {
   if (!evt) return null;
   return (
     <div className="install" role="dialog" aria-label="აპის დაყენება">
-      <span>დააყენე Emofa LMS ტელეფონზე, როგორც აპი</span>
+      <span>დააყენეთ Emofa LMS ტელეფონზე, როგორც აპი</span>
       <div className="row" style={{ gap: 6 }}>
         <button className="sm" onClick={async () => { await evt.prompt(); setEvt(null); }}>დაყენება</button>
         <button className="sm ghost" onClick={() => { localStorage.setItem("pwa-dismissed", "1"); setEvt(null); }}>არა</button>

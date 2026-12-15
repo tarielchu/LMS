@@ -26,7 +26,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (!course.published && !isStaff) {
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p className="lead">კურსი დროებით დახურულია. შენი პროგრესი შენახულია.</p>
+        <p className="lead">კურსი დროებით დახურულია. თქვენი პროგრესი შენახულია.</p>
         <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
       </div></section>
     );
@@ -35,7 +35,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     if (!user) redirect(`/login?next=${encodeURIComponent(`/courses/${id}/lessons/${lessonId}`)}`);
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p className="lead">ამ გაკვეთილის სანახავად ჩაირიცხე კურსზე.</p>
+        <p className="lead">ამ გაკვეთილის სანახავად ჩაირიცხეთ კურსზე.</p>
         <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
       </div></section>
     );
@@ -74,10 +74,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           <p className="small muted" style={{ margin: "0 0 18px" }}>გაკვეთილი {idx + 1} / {lessons.length} · {KIND_LABEL[lesson.kind]}, {lesson.duration_min} წთ</p>
           {preview && (
             <div className="notice">
-              ამ გაკვეთილს უფასოდ ნახულობ. სრული კურსისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხე</b></Link>.
+              ამ გაკვეთილს უფასოდ ნახულობთ. სრული კურსისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხეთ</b></Link>.
             </div>
           )}
-          {isStaff && !enr && <div className="notice">ასე ხედავს გაკვეთილს მსმენელი. შენი პროგრესი არ აღირიცხება.</div>}
+          {isStaff && !enr && <div className="notice">ასე ხედავს გაკვეთილს მსმენელი. თქვენი პროგრესი არ აღირიცხება.</div>}
           <LessonView
             key={lessonId}
             staff={isStaff && !enr}

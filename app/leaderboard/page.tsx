@@ -19,7 +19,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
       <div className="wrap narrow">
         <h1 style={{ margin: 0 }}>რეიტინგი</h1>
         {!user ? (
-          <div style={{ marginTop: 20 }}><Empty title="რეიტინგს შესვლის შემდეგ ნახავ"><Link className="btn" href="/login?next=/leaderboard">შესვლა</Link></Empty></div>
+          <div style={{ marginTop: 20 }}><Empty title="რეიტინგს შესვლის შემდეგ ნახავთ"><Link className="btn" href="/login?next=/leaderboard">შესვლა</Link></Empty></div>
         ) : (
           <>
             <nav className="tabs" aria-label="პერიოდი">
@@ -27,7 +27,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
               <Link href="/leaderboard?t=all" className={t === "all" ? "on" : ""} aria-current={t === "all" ? "page" : undefined}>ყველა დრო</Link>
             </nav>
             <div className="stats" style={{ marginBottom: 22 }}>
-              <div className="stat hi"><b>{myRank >= 0 ? myRank + 1 : "—"}</b><span>შენი ადგილი</span></div>
+              <div className="stat hi"><b>{myRank >= 0 ? myRank + 1 : "—"}</b><span>თქვენი ადგილი</span></div>
               <div className="stat"><b>{profile?.streak_days ?? 0}</b><span>დღე ზედიზედ</span></div>
               <div className="stat"><b>{profile?.xp ?? 0}</b><span>სულ XP</span></div>
             </div>
@@ -37,7 +37,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
                   <div key={r.id} className={r.id === user.id ? "me" : ""}>
                     <span className={`rank r${i + 1}`}>{i + 1}</span>
                     <span className="grow">
-                      <b>{r.full_name || "მსმენელი"}</b>{r.id === user.id && <span className="role-badge">შენ</span>}
+                      <b>{r.full_name || "მსმენელი"}</b>{r.id === user.id && <span className="role-badge">თქვენ</span>}
                       <span className="pb" style={{ display: "block", marginTop: 6 }}><i style={{ width: `${(100 * Number(r.xp)) / max}%` }} /></span>
                     </span>
                     <b className="num" style={{ minWidth: 72, textAlign: "end" }}>{r.xp} XP</b>

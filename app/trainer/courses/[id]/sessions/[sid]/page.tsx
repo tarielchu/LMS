@@ -29,15 +29,15 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
           <div className="pane" style={{ textAlign: "center" }}>
             <p className="muted" style={{ margin: 0 }}>{s.courses.title} · {tbilisi(s.starts_at)}</p>
             <h1>{s.title}</h1>
-            <p>დაასკანერე და დაადასტურე დასწრება</p>
+            <p>დაასკანერეთ და დაადასტურეთ დასწრება</p>
             <div style={{ background: "#fff", borderRadius: 16, padding: 16, maxWidth: 360, margin: "0 auto" }} dangerouslySetInnerHTML={{ __html: svg }} />
             <p className="code" style={{ fontSize: 44, letterSpacing: 8, margin: "12px 0 0" }}>{code as string}</p>
-            <p className="small muted">ან გახსენი {url.split("?")[0].replace(/^https?:\/\//, "")} და შეიყვანე კოდი</p>
+            <p className="small muted">ან გახსენით {url.split("?")[0].replace(/^https?:\/\//, "")} და შეიყვანეთ კოდი</p>
           </div>
           <div className="pane">
             <h2>დასწრება: {here.size} / {learners?.length ?? 0}</h2>
             <AutoRefresh seconds={5} />
-            <p className="small muted">სია თავისით განახლდება. ხელით მონიშვნაც შეგიძლია.</p>
+            <p className="small muted">სია თავისით განახლდება. ხელით მონიშვნაც შეგიძლიათ.</p>
             {learners?.map((l) => (
               <form key={l.user_id} action={toggleAttendance.bind(null, id, sid, l.user_id, !here.has(l.user_id))} className="row between" style={{ padding: "8px 0", borderTop: "1px solid var(--line2)" }}>
                 <span>{l.profiles?.full_name || l.profiles?.email || "—"}</span>

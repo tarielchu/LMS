@@ -20,7 +20,7 @@ export default async function Confirm({ searchParams }: { searchParams: Promise<
         <div className="wrap" style={{ maxWidth: 460, paddingBlock: 20 }}>
           <div className="pane">
             <h1>ბმული არასრულია</h1>
-            <p className="muted">წერილიდან ბმული ბოლომდე არ გადმოვიდა. გახსენი ისევ წერილში არსებული ღილაკით.</p>
+            <p className="muted">წერილიდან ბმული ბოლომდე არ გადმოვიდა. გახსენით ისევ წერილში არსებული ღილაკით.</p>
             <p><Link href="/login">შესვლის გვერდზე გადასვლა</Link></p>
           </div>
         </div>

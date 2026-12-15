@@ -31,7 +31,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
           <form className="search" role="search">
             {cat && <input type="hidden" name="cat" value={cat} />}
             <Icon n="search" />
-            <input name="q" defaultValue={q} placeholder="მოძებნე დოკუმენტი" aria-label="ძიება" type="search" />
+            <input name="q" defaultValue={q} placeholder="მოძებნეთ დოკუმენტი" aria-label="ძიება" type="search" />
           </form>
         </div>
         {error && <div className="notice bad">{error}</div>}

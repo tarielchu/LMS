@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 
 const courseUrl = (courseId: string, q: Record<string, string>) => `/trainer/courses/${courseId}?${new URLSearchParams(q)}`;
-const FAILED = "ვერ შეინახა. სცადე თავიდან.";
+const FAILED = "ვერ შეინახა. სცადეთ თავიდან.";
 
 async function nextPosition(supabase: Awaited<ReturnType<typeof getMe>>["supabase"], table: "lessons" | "quiz_questions", column: string, id: string) {
   const { data } = await supabase.from(table).select("position").eq(column, id).order("position", { ascending: false }).limit(1);
@@ -18,7 +18,7 @@ function readQuestion(fd: FormData): { row: { prompt: string; options: string[];
   const options = String(fd.get("options") ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
   const correct = Number(fd.get("correct"));
   if (!prompt) return { error: "კითხვა ცარიელია" };
-  if (options.length < 2) return { error: "ჩაწერე მინიმუმ ორი პასუხი, თითო ხაზზე" };
+  if (options.length < 2) return { error: "ჩაწერეთ მინიმუმ ორი პასუხი, თითო ხაზზე" };
   if (!Number.isInteger(correct) || correct < 1 || correct > options.length) return { error: `სწორი პასუხის ნომერი უნდა იყოს 1-დან ${options.length}-მდე` };
   return { row: { prompt, options, correct_index: correct - 1, topic: String(fd.get("topic") ?? "").trim() || null } };
 }
@@ -63,7 +63,7 @@ export async function togglePublish(courseId: string, published: boolean) {
   const { supabase } = await trainer();
   if (published) {
     const { count } = await supabase.from("lessons").select("id", { count: "exact", head: true }).eq("course_id", courseId);
-    if (!count) redirect(courseUrl(courseId, { error: "გამოქვეყნებამდე დაამატე ერთი გაკვეთილი მაინც." }));
+    if (!count) redirect(courseUrl(courseId, { error: "გამოქვეყნებამდე დაამატეთ ერთი გაკვეთილი მაინც." }));
   }
   const { error } = await supabase.from("courses").update({ published }).eq("id", courseId);
   revalidatePath(`/trainer/courses/${courseId}`);
@@ -74,7 +74,7 @@ export async function addLesson(courseId: string, fd: FormData) {
   const { supabase } = await trainer();
   const kind = String(fd.get("kind"));
   const exam = kind === "exam" ? String(fd.get("exam_session_id") ?? "") || null : null;
-  if (kind === "exam" && !exam) redirect(courseUrl(courseId, { error: "გამოცდის გაკვეთილისთვის აირჩიე ტესტირების სესია." }));
+  if (kind === "exam" && !exam) redirect(courseUrl(courseId, { error: "გამოცდის გაკვეთილისთვის აირჩიეთ ტესტირების სესია." }));
   const { error } = await supabase.from("lessons").insert({
     course_id: courseId,
     position: await nextPosition(supabase, "lessons", "course_id", courseId),
@@ -237,7 +237,7 @@ export async function saveTrainerProfile(fd: FormData) {
 export async function addSession(courseId: string, fd: FormData) {
   const { supabase } = await trainer();
   const local = String(fd.get("starts_at") ?? "");
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local)) redirect(courseUrl(courseId, { tab: "sessions", error: "მიუთითე თარიღი და დრო" }));
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local)) redirect(courseUrl(courseId, { tab: "sessions", error: "მიუთითეთ თარიღი და დრო" }));
   const { error } = await supabase.from("course_sessions").insert({
     course_id: courseId, title: String(fd.get("title") ?? "").trim(),
     starts_at: new Date(`${local}:00+04:00`).toISOString(), // form time is Tbilisi time

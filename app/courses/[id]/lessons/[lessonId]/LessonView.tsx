@@ -34,7 +34,7 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
 
   const report = (r: { error?: string; passed?: boolean; xp?: number; certificate?: string | null; score_pct?: number }) => {
     if (r.error) return setMsg({ text: r.error, bad: true });
-    if (r.passed === false) return setMsg({ text: `შედეგი ${r.score_pct}%. გამსვლელი ზღვარია ${lesson.pass_pct}%. გადახედე მასალას და სცადე თავიდან.`, bad: true });
+    if (r.passed === false) return setMsg({ text: `შედეგი ${r.score_pct}%. გამსვლელი ზღვარია ${lesson.pass_pct}%. გადახედეთ მასალას და სცადეთ თავიდან.`, bad: true });
     const parts = [r.score_pct != null ? `შედეგი ${r.score_pct}%` : "გაკვეთილი გავლილია", r.xp ? `+${r.xp} XP` : ""];
     if (r.certificate) parts.push(`კურსი დასრულდა! სერტიფიკატი ${r.certificate}`);
     setMsg({ text: parts.filter(Boolean).join(" · ") });
@@ -87,18 +87,18 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     return (
       <div>
         <div className="pane">
-          <p>ოფიციალური გამოცდა ტესტირების პლატფორმაზე ტარდება. აიღე პირადი კოდი, გახსენი პლატფორმა და კოდი იქ ჩაწერე. შედეგი აქ თავისით დაბრუნდება.</p>
+          <p>ოფიციალური გამოცდა ტესტირების პლატფორმაზე ტარდება. აიღეთ პირადი კოდი, გახსენით პლატფორმა და კოდი იქ ჩაწერეთ. შედეგი აქ თავისით დაბრუნდება.</p>
           {result && !done && <div className="notice">ბოლო შედეგი: <b>{result.pct}%</b>. {result.passed ? "" : "გამოცდა ჯერ ჩაბარებული არ არის, ან ღია პასუხები ჯერ არ შეფასებულა."}</div>}
           {done ? <div className="notice ok">გამოცდა ჩაბარებულია{result ? `: ${result.pct}%` : ""}.</div> : staff ? null : code ? (
             <div className="notice" role="status">
-              <span className="small">შენი კოდი</span>
+              <span className="small">თქვენი კოდი</span>
               <b className="code">{code}</b>
               {testingUrl && <a className="btn" style={{ marginTop: 10 }} href={testingUrl} target="_blank" rel="noreferrer">ტესტირების პლატფორმის გახსნა<Icon n="open" size={18} /></a>}
             </div>
           ) : (
             <button disabled={pending} onClick={() => start(async () => {
               const r = await startExam(lesson.id);
-              if ("code" in r && r.code) setCode(r.code); else setMsg({ text: r.error ?? "კოდი ვერ გაიცა. სცადე თავიდან.", bad: true });
+              if ("code" in r && r.code) setCode(r.code); else setMsg({ text: r.error ?? "კოდი ვერ გაიცა. სცადეთ თავიდან.", bad: true });
             })}>{pending && <span className="spin" aria-hidden />}გამოცდის კოდის მიღება</button>
           )}
           {note}
@@ -115,7 +115,7 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     <div>
       <div className="pane">
         <p className="muted small">
-          {lesson.quiz_role === "pre" ? "საწყისი ტესტი ზომავს, რა იცი კურსის დაწყებამდე. შედეგი გავლაზე არ მოქმედებს, უპასუხე როგორც იცი."
+          {lesson.quiz_role === "pre" ? "საწყისი ტესტი ზომავს, რა იცით კურსის დაწყებამდე. შედეგი გავლაზე არ მოქმედებს, უპასუხეთ ისე, როგორც იცით."
             : `${questions.length} კითხვა. გამსვლელი ზღვარი ${lesson.pass_pct}%.`}
         </p>
         {questions.map((q, k) => (

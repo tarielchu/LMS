@@ -45,7 +45,7 @@ export default function Uploader({ folder, accept, multiple, label, onUploaded }
           onChange={(e) => e.target.files?.length && send(e.target.files)} className="sr" />
         <Icon n="up" size={26} />
         <span>{busy ?? label}</span>
-        <span className="small muted">ან გადმოათრიე ფაილი აქ</span>
+        <span className="small muted">ან გადმოათრიეთ ფაილი აქ</span>
       </label>
       {err && <div className="notice bad">{err}</div>}
     </div>

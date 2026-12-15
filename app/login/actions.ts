@@ -19,7 +19,7 @@ export async function signIn(formData: FormData) {
     password: String(formData.get("password")),
   });
   const next = safeNext(formData.get("next"));
-  if (error) redirect(loginUrl({ error: /confirm/i.test(error.message) ? "ელ. ფოსტა ჯერ არ არის დადასტურებული. გახსენი წერილში მიღებული ბმული." : "ელ. ფოსტა ან პაროლი არასწორია" }, next));
+  if (error) redirect(loginUrl({ error: /confirm/i.test(error.message) ? "ელ. ფოსტა ჯერ არ არის დადასტურებული. გახსენით წერილში მიღებული ბმული." : "ელ. ფოსტა ან პაროლი არასწორია" }, next));
   redirect(next);
 }
 
@@ -37,7 +37,7 @@ export async function signUp(formData: FormData) {
   });
   if (error) redirect(loginUrl({ mode: "register", error: authError(error.message) }, next));
   if (data.session) redirect(next); // confirmation by e-mail is switched off
-  redirect(loginUrl({ info: "დაადასტურე ელ. ფოსტა: გამოგიგზავნეთ ბმული." }, next));
+  redirect(loginUrl({ info: "დაადასტურეთ ელ. ფოსტა: გამოგიგზავნეთ ბმული." }, next));
 }
 
 export async function signInWithGoogle(formData: FormData) {

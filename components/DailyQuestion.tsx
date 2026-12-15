@@ -29,7 +29,7 @@ export default function DailyQuestion({ q }: { q: DQ }) {
           <span className="k" aria-hidden>{["ა", "ბ", "გ", "დ", "ე", "ვ"][i] ?? i + 1}</span>{o}
         </button>
       ))}
-      {done && <div className={`notice ${state.correct ? "ok" : "bad"}`} aria-live="polite">{state.correct ? "სწორია! +10 XP. ხვალ ახალი კითხვა დაგხვდება." : "ეს პასუხი არ არის სწორი. სწორი მწვანედ არის მონიშნული."}</div>}
+      {done && <div className={`notice ${state.correct ? "ok" : "bad"}`} aria-live="polite">{state.correct ? "სწორია! +10 XP. ხვალ ახალი კითხვა დაგხვდებათ." : "ეს პასუხი არ არის სწორი. სწორი მწვანედ არის მონიშნული."}</div>}
     </div>
   );
 }

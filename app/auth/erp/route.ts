@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   };
   const fail = (text: string) => end(`/login?error=${encodeURIComponent(text)}`);
   const code = searchParams.get("code") ?? "";
-  if (!erpReady() || !code || !verifier) return fail("ERP-ით შესვლა შეწყდა. სცადე თავიდან.");
+  if (!erpReady() || !code || !verifier) return fail("ERP-ით შესვლა შეწყდა. სცადეთ თავიდან.");
   let token = "";
   try {
     const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/erp-signin`, {
@@ -24,15 +24,15 @@ export async function GET(request: NextRequest) {
         ...(process.env.ERP_FEED_APIKEY && { "x-erp-apikey": process.env.ERP_FEED_APIKEY }),
       },
     });
-    if (r.status === 401) return fail("კოდს ვადა გაუვიდა. სცადე თავიდან.");
-    if (!r.ok) { console.error("erp-signin:", r.status, (await r.text()).slice(0, 200)); return fail("ERP-ით შესვლა ახლა ვერ ხერხდება. სცადე ცოტა ხანში."); }
+    if (r.status === 401) return fail("კოდს ვადა გაუვიდა. სცადეთ თავიდან.");
+    if (!r.ok) { console.error("erp-signin:", r.status, (await r.text()).slice(0, 200)); return fail("ERP-ით შესვლა ახლა ვერ ხერხდება. სცადეთ ცოტა ხანში."); }
     token = (await r.json()).token_hash;
   } catch (e) {
     console.error("erp-signin:", e);
-    return fail("ERP-ით შესვლა ახლა ვერ ხერხდება. სცადე ცოტა ხანში.");
+    return fail("ERP-ით შესვლა ახლა ვერ ხერხდება. სცადეთ ცოტა ხანში.");
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "magiclink" });
-  if (error) { console.error("erp-signin:", error.message); return fail("შესვლა ვერ მოხერხდა. სცადე თავიდან."); }
+  if (error) { console.error("erp-signin:", error.message); return fail("შესვლა ვერ მოხერხდა. სცადეთ თავიდან."); }
   return end(safePath(decodeURIComponent(next)));
 }

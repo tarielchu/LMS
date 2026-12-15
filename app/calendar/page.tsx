@@ -71,7 +71,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               </div>
             </div>
           ))}
-          {!rows.length && <Empty title={tab === "mine" ? "შეხვედრა არ გაქვს დაგეგმილი" : "კალენდარი ჯერ ცარიელია"}><p>როცა ტრენერი შეხვედრას დანიშნავს, აქ გამოჩნდება.</p></Empty>}
+          {!rows.length && <Empty title={tab === "mine" ? "შეხვედრა არ გაქვთ დაგეგმილი" : "კალენდარი ჯერ ცარიელია"}><p>როცა ტრენერი შეხვედრას დანიშნავს, აქ გამოჩნდება.</p></Empty>}
         </div>
       </div>
     </section>

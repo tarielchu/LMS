@@ -21,7 +21,7 @@ export default async function Login({
       <div className="hero">
         <Ring />
         <h1>აკადემიის ონლაინ კურსები</h1>
-        <p>გაკვეთილები, ტესტები და სერტიფიკატი ერთ ადგილას. ისწავლე, როცა გცალია: გავლილი შენახულია.</p>
+        <p>გაკვეთილები, ტესტები და სერტიფიკატი ერთ ადგილას. ისწავლეთ თქვენთვის მოსახერხებელ დროს: გავლილი შენახულია.</p>
       </div>
       <div className="form">
         <div>
@@ -30,7 +30,7 @@ export default async function Login({
           {info && <div className="notice" role="status">{info}</div>}
           {forgot ? (
             <form action={requestReset}>
-              <p className="muted" style={{ margin: 0 }}>ჩაწერე ელფოსტა და გამოგიგზავნით ბმულს ახალი პაროლის დასაყენებლად.</p>
+              <p className="muted" style={{ margin: 0 }}>ჩაწერეთ ელფოსტა და გამოგიგზავნით ბმულს ახალი პაროლის დასაყენებლად.</p>
               <label htmlFor="email">ელფოსტა</label>
               <input id="email" name="email" type="email" required autoComplete="email" />
               <SubmitButton className="wide" style={{ marginTop: 18 }}>ბმულის გაგზავნა</SubmitButton>
@@ -40,12 +40,12 @@ export default async function Login({
             <>
               {!register && erpReady() && (
                 <>
-                  <p className="muted small" style={{ margin: "10px 0 8px" }}>აკადემიის თანამშრომელი ხარ? შედი იმავე ანგარიშით, რომლითაც ERP-ში შედიხარ.</p>
+                  <p className="muted small" style={{ margin: "10px 0 8px" }}>აკადემიის თანამშრომელი ხართ? შედით იმავე ანგარიშით, რომლითაც ERP-ში შედიხართ.</p>
                   <a className="btn wide" href={`/auth/erp/start?next=${encodeURIComponent(next)}`}><Icon n="building" />ERP ანგარიშით შესვლა</a>
                   <div className="or">ან ელფოსტით</div>
                 </>
               )}
-              {register && <p className="muted" style={{ margin: 0 }}>რეგისტრაცია უფასოა და ყველასთვის ღიაა. თუ აკადემიის ტრენინგზე ხარ ჩაწერილი, მიუთითე ის ელფოსტა, რომელიც აკადემიას მიეცი: ტრენინგი შენს გვერდზე თავისით გამოჩნდება.</p>}
+              {register && <p className="muted" style={{ margin: 0 }}>რეგისტრაცია უფასოა და ყველასთვის ღიაა. თუ აკადემიის ტრენინგზე ხართ ჩაწერილი, მიუთითეთ ის ელფოსტა, რომელიც აკადემიას მიეცით: ტრენინგი თქვენს გვერდზე თავისით გამოჩნდება.</p>}
               <form action={register ? signUp : signIn}>
                 <input type="hidden" name="next" value={next} />
                 {register && (
@@ -58,7 +58,7 @@ export default async function Login({
                 <input id="email" name="email" type="email" required autoComplete="email" />
                 <div className="row between" style={{ margin: "14px 0 5px" }}>
                   <label htmlFor="password" style={{ margin: 0 }}>პაროლი{register && " (მინიმუმ 8 სიმბოლო)"}</label>
-                  {!register && <Link href="/login?mode=forgot" className="more small">დაგავიწყდა?</Link>}
+                  {!register && <Link href="/login?mode=forgot" className="more small">დაგავიწყდათ?</Link>}
                 </div>
                 <input id="password" name="password" type="password" required minLength={8} autoComplete={register ? "new-password" : "current-password"} />
                 <SubmitButton className={register || !erpReady() ? "wide" : "wide ghost"} style={{ marginTop: 18 }}>{register ? "ანგარიშის შექმნა" : "შესვლა"}</SubmitButton>
@@ -73,8 +73,8 @@ export default async function Login({
                 </form>
               )}
               <p style={{ marginTop: 18 }}>
-                {register ? "უკვე გაქვს ანგარიში? " : "ანგარიში არ გაქვს? "}
-                <Link href={register ? link() : link("register")}>{register ? "შედი" : "დარეგისტრირდი"}</Link>
+                {register ? "უკვე გაქვთ ანგარიში? " : "ანგარიში არ გაქვთ? "}
+                <Link href={register ? link() : link("register")}>{register ? "შედით" : "დარეგისტრირდით"}</Link>
               </p>
             </>
           )}

@@ -13,7 +13,7 @@ type Enr = { course_id: string; courses: { id: string; title: string; cover_colo
 
 const greeting = () => {
   const h = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tbilisi" }));
-  return h >= 5 && h < 12 ? "დილა მშვიდობისა" : h >= 18 || h < 5 ? "საღამო მშვიდობისა" : "გამარჯობა";
+  return h >= 5 && h < 12 ? "დილა მშვიდობისა" : h >= 18 || h < 5 ? "საღამო მშვიდობისა" : "დღე მშვიდობისა";
 };
 
 export default async function Home({ db, me }: { db: SupabaseClient; me: { id: string; full_name: string; xp: number; streak_days: number } }) {
@@ -57,7 +57,7 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
             {now ? (
               <div className="next">
                 <div>
-                  <span className="small">{now.done ? "შემდეგი გაკვეთილი" : "დაიწყე აქედან"}</span>
+                  <span className="small">{now.done ? "შემდეგი გაკვეთილი" : "დაიწყეთ აქედან"}</span>
                   <b>{now.next!.title}</b>
                   <span className="small">{now.title} · {KIND_LABEL[now.next!.kind]}, {now.next!.duration_min} წთ</span>
                 </div>
@@ -65,7 +65,7 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
               </div>
             ) : (
               <div className="next">
-                <div><b>აირჩიე პირველი ნაბიჯი</b><span className="small">მიმდინარე კურსი არ გაქვს. კატალოგში იპოვე თემა, რომელიც ახლა გჭირდება.</span></div>
+                <div><b>აირჩიეთ პირველი ნაბიჯი</b><span className="small">მიმდინარე კურსი არ გაქვთ. კატალოგში იპოვეთ თემა, რომელიც ახლა გჭირდებათ.</span></div>
                 <Link className="btn light" href="/catalog">კატალოგი</Link>
               </div>
             )}
@@ -96,11 +96,11 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
                     </Link>
                   ))}
                 </div>
-              ) : <Empty title="აქტიური კურსი არ გაქვს"><Link href="/catalog" className="btn">კურსის არჩევა</Link></Empty>}
+              ) : <Empty title="აქტიური კურსი არ გაქვთ"><Link href="/catalog" className="btn">კურსის არჩევა</Link></Empty>}
             </div>
             {recs.length > 0 && (
               <div>
-                <div className="sec-head"><h2>შენთვის შერჩეული</h2><Link className="more" href="/catalog?tab=online">ყველა ონლაინ კურსი</Link></div>
+                <div className="sec-head"><h2>თქვენთვის შერჩეული</h2><Link className="more" href="/catalog?tab=online">ყველა ონლაინ კურსი</Link></div>
                 <div className="grid">{recs.slice(0, recs.length === 3 ? 2 : 4).map((c) => <CourseCard key={c.id} c={c} />)}</div>
               </div>
             )}
@@ -124,7 +124,7 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
                     </Link>
                   ))}
                 </div>
-              ) : <p className="muted small">დაგეგმილი შეხვედრა არ გაქვს.</p>}
+              ) : <p className="muted small">დაგეგმილი შეხვედრა არ გაქვთ.</p>}
             </div>
             <div className="pane">
               <h2>გასამეორებელი თემები</h2>
@@ -139,9 +139,9 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
                       </div>
                     );
                   })}
-                  <p className="small muted">გაიმეორე გაკვეთილი და ქვიზი თავიდან გაიარე.</p>
+                  <p className="small muted">გაიმეორეთ გაკვეთილი და ქვიზი თავიდან გაიარეთ.</p>
                 </>
-              ) : <p className="muted small">ქვიზების შემდეგ აქ დაინახავ თემებს, რომლებშიც შეცდომა დაუშვი.</p>}
+              ) : <p className="muted small">ქვიზების შემდეგ აქ დაინახავთ თემებს, რომლებშიც შეცდომა დაუშვით.</p>}
             </div>
           </div>
         </div>

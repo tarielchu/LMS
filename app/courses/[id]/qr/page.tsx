@@ -13,7 +13,7 @@ export default async function CourseQr({ params }: { params: Promise<{ id: strin
   return (
     <section className="band">
       <div className="wrap" style={{ maxWidth: 640, textAlign: "center" }}>
-        <p className="muted">დაასკანერე და ჩაირიცხე კურსზე</p>
+        <p className="muted">დაასკანერეთ და ჩაირიცხეთ კურსზე</p>
         <h1>{c.title}</h1>
         <div style={{ background: "#fff", borderRadius: 20, padding: 20, margin: "20px auto", maxWidth: 420 }} dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="small muted" style={{ wordBreak: "break-all" }}>{url}</p>

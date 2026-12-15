@@ -103,7 +103,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             <aside className="stack">
               <div className="pane">
                 {closed ? (
-                  <div className="notice" style={{ marginTop: 0 }}>{course.source !== "erp" || course.erp_closed_at ? "კურსი დროებით დახურულია. შენი პროგრესი შენახულია." : "ამ ტრენინგზე უკვე ჩარიცხული ხარ. ტრენერი მასალას ამზადებს და გაკვეთილები მალე გაიხსნება."}</div>
+                  <div className="notice" style={{ marginTop: 0 }}>{course.source !== "erp" || course.erp_closed_at ? "კურსი დროებით დახურულია. თქვენი პროგრესი შენახულია." : "ამ ტრენინგზე უკვე ჩარიცხული ხართ. ტრენერი მასალას ამზადებს და გაკვეთილები მალე გაიხსნება."}</div>
                 ) : enrolled || isStaff ? (
                   go && (
                     <>
@@ -114,7 +114,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
                 ) : user ? (
                   <form action={enroll.bind(null, id)}><SubmitButton className="wide">კურსზე ჩარიცხვა</SubmitButton></form>
                 ) : (
-                  <Link className="btn wide" href={`/login?next=/courses/${id}`}>შედი და ჩაირიცხე</Link>
+                  <Link className="btn wide" href={`/login?next=/courses/${id}`}>შედით და ჩაირიცხეთ</Link>
                 )}
                 {!enrolled && !closed && !isStaff && <p className="small muted" style={{ margin: "10px 0 0", textAlign: "center" }}>ჩარიცხვა უფასოა.</p>}
                 {cert && (

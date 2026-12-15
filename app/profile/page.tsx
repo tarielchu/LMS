@@ -78,7 +78,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
                     );
                   })}
                 </div>
-              ) : <p className="muted">აქტიური კურსი არ გაქვს. აირჩიე <Link href="/catalog">კატალოგში</Link>.</p>}
+              ) : <p className="muted">აქტიური კურსი არ გაქვთ. აირჩიეთ <Link href="/catalog">კატალოგში</Link>.</p>}
             </div>
             <div className="pane">
               <h2>დასრულებული</h2>
@@ -98,7 +98,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
                     );
                   })}
                 </div>
-              ) : <p className="muted">დასრულებული კურსი ჯერ არ გაქვს.</p>}
+              ) : <p className="muted">დასრულებული კურსი ჯერ არ გაქვთ.</p>}
             </div>
             <div className="pane">
               <h2>მიღწევები</h2>
@@ -124,7 +124,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
             </form>
             <div className="pane">
               <h2>ბოლო ქულები</h2>
-              {!xp?.length && <p className="muted small">პირველ ქულებს პირველ გაკვეთილზე მიიღებ.</p>}
+              {!xp?.length && <p className="muted small">პირველ ქულებს პირველ გაკვეთილზე მიიღებთ.</p>}
               {xp?.map((x, i) => (
                 <div key={i} className="row small between" style={{ padding: "6px 0", flexWrap: "nowrap" }}>
                   <span>{x.reason}</span><b className="num">+{x.amount}</b>

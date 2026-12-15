@@ -22,7 +22,7 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
   const { data: src } = /^\d{1,18}$/.test(from)
     ? await supabase.from("erp_course").select("erp_id, title, hours, syllabus").eq("erp_id", from).maybeSingle<{ erp_id: number; title: string; hours: number; syllabus: { goal?: string; audience?: string; outcomes?: string; topics?: string }[] }>()
     : { data: null };
-  const about = src?.syllabus.map((s) => [s.goal, s.audience && `ვისთვის არის: ${s.audience}`, s.outcomes && `რას ისწავლი:\n${s.outcomes}`, s.topics && `საკითხები:\n${s.topics}`].filter(Boolean).join("\n\n")).filter(Boolean).join("\n\n") ?? "";
+  const about = src?.syllabus.map((s) => [s.goal, s.audience && `ვისთვის არის: ${s.audience}`, s.outcomes && `რას ისწავლით:\n${s.outcomes}`, s.topics && `საკითხები:\n${s.topics}`].filter(Boolean).join("\n\n")).filter(Boolean).join("\n\n") ?? "";
   const q = (inbox ?? []) as Inbox[];
   const learners = new Set(courses?.flatMap((c) => c.enrollments.map((e) => e.user_id))).size;
   return (
@@ -78,13 +78,13 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
                     </tbody>
                   </table>
                 </div>
-              ) : <p className="muted">კურსი ჯერ არ გაქვს. შექმენი პირველი ამ გვერდიდან.</p>}
+              ) : <p className="muted">კურსი ჯერ არ გაქვთ. შექმენით პირველი ამ გვერდიდან.</p>}
             </div>
           </div>
           <div className="stack">
             <form className="pane" id="new" key={src?.erp_id ?? 0} action={createCourse}>
               <h2>ახალი კურსი</h2>
-              {src && <><input type="hidden" name="catalog_id" value={src.erp_id} /><div className="notice">შეივსო აკადემიის კატალოგიდან: <b>{src.title}</b>. შექმნამდე შეცვალე, რაც საჭიროა.</div></>}
+              {src && <><input type="hidden" name="catalog_id" value={src.erp_id} /><div className="notice">შეივსო აკადემიის კატალოგიდან: <b>{src.title}</b>. შექმნამდე შეცვალეთ, რაც საჭიროა.</div></>}
               <label htmlFor="title">სათაური</label>
               <input id="title" name="title" required defaultValue={src?.title} />
               <label htmlFor="category_id">კატეგორია</label>
@@ -117,7 +117,7 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
             </form>
             <form className="pane" action={saveTrainerProfile}>
               <h2>ჩემი პროფილი</h2>
-              <p className="small muted" style={{ margin: 0 }}>ჩანს შენს საჯარო გვერდზე და კურსებზე.</p>
+              <p className="small muted" style={{ margin: 0 }}>ჩანს თქვენს საჯარო გვერდზე და კურსებზე.</p>
               <label htmlFor="tp_name">სახელი და გვარი</label><input id="tp_name" name="full_name" defaultValue={profile.full_name} />
               <label htmlFor="tp_head">სპეციალიზაცია</label><input id="tp_head" name="headline" defaultValue={me?.headline ?? ""} placeholder="მაგ.: საჯარო ფინანსების ექსპერტი, 10 წლის გამოცდილება" />
               <label htmlFor="tp_bio">ბიოგრაფია</label><textarea id="tp_bio" name="bio" rows={5} defaultValue={me?.bio ?? ""} />

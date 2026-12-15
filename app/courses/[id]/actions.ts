@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
+import { dbError } from "@/lib/format";
 
 export async function enroll(courseId: string) {
   const { supabase, user } = await getMe();
@@ -23,7 +24,7 @@ export async function completeLesson(lessonId: string) {
 export async function submitQuiz(lessonId: string, answers: number[]) {
   const { supabase } = await getMe();
   const { data, error } = await supabase.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers });
-  if (error) return { error: error.message };
+  if (error) return { error: dbError(error.message) };
   revalidatePath("/", "layout");
   return data as { passed: boolean; xp: number; score_pct: number; correct?: number[]; certificate?: string | null };
 }
@@ -32,7 +33,7 @@ export async function submitQuiz(lessonId: string, answers: number[]) {
 export async function startExam(lessonId: string) {
   const { supabase } = await getMe();
   const { data, error } = await supabase.rpc("start_exam", { p_lesson: lessonId });
-  if (error || !data) return { error: "გამოცდის კოდი ვერ შეიქმნა. სცადე მოგვიანებით." };
+  if (error || !data) return { error: "გამოცდის კოდი ვერ შეიქმნა. სცადეთ მოგვიანებით." };
   return { code: data as string };
 }
 
@@ -70,7 +71,7 @@ export async function saveReview(courseId: string, fd: FormData) {
 
 export async function saveNote(lessonId: string, body: string) {
   const { supabase, user } = await getMe();
-  if (!user) return { error: "შედი სისტემაში" };
+  if (!user) return { error: "შედით სისტემაში" };
   const { error } = await supabase.from("lesson_notes").upsert({ user_id: user.id, lesson_id: lessonId, body: body.slice(0, 20000), updated_at: new Date().toISOString() });
   return error ? { error: error.message } : { ok: true };
 }

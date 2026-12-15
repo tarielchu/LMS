@@ -17,15 +17,23 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString("ka-GE", 
 
 // Messages of the sign-in service come in English.
 export function authError(message: string) {
-  if (/already (been )?registered|already exists/i.test(message)) return "ეს ელ. ფოსტა უკვე რეგისტრირებულია. შედი ან აღადგინე პაროლი.";
-  if (/rate limit|too many|security purposes/i.test(message)) return "ძალიან ბევრი მცდელობა იყო. სცადე რამდენიმე წუთში.";
+  if (/already (been )?registered|already exists/i.test(message)) return "ეს ელ. ფოსტა უკვე რეგისტრირებულია. შედით ან აღადგინეთ პაროლი.";
+  if (/rate limit|too many|security purposes/i.test(message)) return "ძალიან ბევრი მცდელობა იყო. სცადეთ რამდენიმე წუთში.";
   if (/different from the old/i.test(message)) return "ახალი პაროლი ძველისგან უნდა განსხვავდებოდეს.";
   // the e-mail could not be sent (no sender set, or the address is refused): not the person's mistake
-  if (/error sending|not authorized/i.test(message)) return "წერილი ვერ გაიგზავნა. სცადე ცოტა ხანში ან მოგვწერე.";
-  if (/password/i.test(message)) return "პაროლი ძალიან მარტივია. აირჩიე მინიმუმ 8 სიმბოლო, ასოებითა და ციფრებით.";
+  if (/error sending|not authorized/i.test(message)) return "წერილი ვერ გაიგზავნა. სცადეთ ცოტა ხანში ან მოგვწერეთ.";
+  if (/password/i.test(message)) return "პაროლი ძალიან მარტივია. აირჩიეთ მინიმუმ 8 სიმბოლო, ასოებითა და ციფრებით.";
   if (/email/i.test(message)) return "ელ. ფოსტის მისამართი არასწორია.";
-  return "ვერ შესრულდა. სცადე თავიდან.";
+  return "ვერ შესრულდა. სცადეთ თავიდან.";
 }
+
+// The site says „თქვენ“; these three messages of the database were written earlier, with „შენ“.
+const FORMAL: Record<string, string> = {
+  "ქვიზი შეიცვალა. განაახლე გვერდი და უპასუხე თავიდან": "ქვიზი შეიცვალა. განაახლეთ გვერდი და უპასუხეთ თავიდან",
+  "ჩაწერე სახელი და გვარი": "ჩაწერეთ სახელი და გვარი",
+  "საკუთარ თავს ადმინის როლს ვერ ჩამოართმევ": "საკუთარ თავს ადმინის როლს ვერ ჩამოართმევთ",
+};
+export const dbError = (message: string) => FORMAL[message] ?? message;
 
 export const XP_PER_LEVEL = 250;
 export const level = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
