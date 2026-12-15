@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { ERP_COOKIE, erpReady, safePath, testingSite } from "@/lib/erp";
+import { ERP_COOKIE, erpReady, safePath, testingBack } from "@/lib/erp";
 
 // Second step: the ERP sent the person back with a one-time code. The function erp-signin turns it into a sign-in here.
 export async function GET(request: NextRequest) {
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   };
   const end = (path: string) => go(`${origin}${path}`);
   // to the testing site after the # only, so that the token is not sent to any server or written in its logs
-  const back = (p: Record<string, string>) => go(`${testingSite()}/#${new URLSearchParams({ ...p, state: next })}`);
+  const back = (p: Record<string, string>) => go(testingBack(`${new URLSearchParams({ ...p, state: next })}`));
   const fail = (text: string, reason = "stopped") => testing ? back({ erp_error: reason }) : end(`/login?error=${encodeURIComponent(text)}`);
   const code = searchParams.get("code") ?? "";
   if (!erpReady() || !code || !verifier) return fail("ERP-ით შესვლა შეწყდა. სცადეთ თავიდან.");

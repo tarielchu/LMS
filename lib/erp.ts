@@ -11,6 +11,8 @@ export const erpSite = () => process.env.ERP_SITE || new URL(process.env.ERP_FEE
 export const ERP_COOKIE = "erp_in";
 // the testing site (test.emofa.ge) is static, so its ERP sign-in goes through here and goes back with a one-time token (its app.js, erpBack)
 export const testingSite = () => (process.env.NEXT_PUBLIC_TESTING_URL || "https://test.emofa.ge").replace(/\/+$/, "");
+// with a query of its own: Netlify gives an address without one the asked page's query (here the spent ERP code)
+export const testingBack = (hash: string) => `${testingSite()}/?from=lms#${hash}`;
 // the academy's own addresses: their owners sign in to the ERP, and its password is not this site's (the sign-in page says so)
 export const erpAddress = (email: string) => /@mofacademy\.ge$/i.test(email.trim());
 // an address inside this site, whatever was asked
