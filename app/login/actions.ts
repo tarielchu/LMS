@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { authError } from "@/lib/format";
+import { erpAddress, erpReady } from "@/lib/erp";
 
 const safeNext = (n: FormDataEntryValue | null) => {
   const s = String(n ?? "/");
@@ -19,7 +20,12 @@ export async function signIn(formData: FormData) {
     password: String(formData.get("password")),
   });
   const next = safeNext(formData.get("next"));
-  if (error) redirect(loginUrl({ error: /confirm/i.test(error.message) ? "ელ. ფოსტა ჯერ არ არის დადასტურებული. გახსენით წერილში მიღებული ბმული." : "ელ. ფოსტა ან პაროლი არასწორია" }, next));
+  if (error) redirect(loginUrl({
+    error: /confirm/i.test(error.message) ? "ელ. ფოსტა ჯერ არ არის დადასტურებული. გახსენით წერილში მიღებული ბმული."
+      // staff often type their ERP password here: it is not this site's password
+      : erpReady() && erpAddress(String(formData.get("email") ?? "")) ? "პაროლი არასწორია. ERP-ის პაროლი აქ არ მუშაობს: დააჭირეთ ღილაკს „ERP ანგარიშით შესვლა“."
+      : "ელ. ფოსტა ან პაროლი არასწორია",
+  }, next));
   redirect(next);
 }
 

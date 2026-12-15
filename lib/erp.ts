@@ -9,6 +9,8 @@ type Rpc = (fn: Fn, args: { p_feed: unknown; p_key?: string }) => PromiseLike<{ 
 export const erpReady = () => !!process.env.ERP_FEED_URL && !!process.env.ERP_FEED_KEY;
 export const erpSite = () => process.env.ERP_SITE || new URL(process.env.ERP_FEED_URL ?? "https://emofa.ge").origin;
 export const ERP_COOKIE = "erp_in";
+// the academy's own addresses: their owners sign in to the ERP, and its password is not this site's (the sign-in page says so)
+export const erpAddress = (email: string) => /@mofacademy\.ge$/i.test(email.trim());
 // an address inside this site, whatever was asked
 export const safePath = (n: unknown) => { const s = String(n ?? "/"); return /^\/(?![/\\])/.test(s) ? s : "/"; };
 
