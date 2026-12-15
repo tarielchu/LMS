@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
+import { syllabusLessons, type Syllabus } from "@/lib/syllabus";
 
 const courseUrl = (courseId: string, q: Record<string, string>) => `/trainer/courses/${courseId}?${new URLSearchParams(q)}`;
 const FAILED = "ვერ შეინახა. სცადეთ თავიდან.";
@@ -51,6 +52,16 @@ export async function createCourse(fd: FormData) {
     standard: [["შესავალი", "reading", null], ["ვიდეო 1", "video", null], ["ვიდეო 2", "video", null], ["საკითხავი მასალა", "reading", null], ["შემაჯამებელი ქვიზი", "quiz", null]],
     measured: [["საწყისი ტესტი", "quiz", "pre"], ["ვიდეო გაკვეთილი", "video", null], ["საკითხავი მასალა", "reading", null], ["საბოლოო ტესტი", "quiz", "post"]],
   };
+  // the academy's programme: its topics as lessons (read here, not taken from the form), and a quiz at the end
+  const from = Number(fd.get("catalog_id"));
+  if (tpl === "syllabus" && from) {
+    const { data: src } = await supabase.from("erp_course").select("syllabus").eq("erp_id", from).maybeSingle<{ syllabus: Syllabus }>();
+    const plan = syllabusLessons(src?.syllabus);
+    if (plan.length) {
+      await supabase.from("lessons").insert([...plan.map((l) => ({ title: l.title, body: l.body, kind: "reading", duration_min: 15 })), { title: "შემაჯამებელი ქვიზი", body: "", kind: "quiz", duration_min: 10 }]
+        .map((l, i) => ({ ...l, course_id: data.id, position: i + 1 })));
+    }
+  }
   if (T[tpl]) {
     await supabase.from("lessons").insert(T[tpl].map(([title, kind, role], i) => ({
       course_id: data.id, position: i + 1, title, kind, quiz_role: role, duration_min: kind === "quiz" ? 10 : 15,

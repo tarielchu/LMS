@@ -8,6 +8,7 @@ import { CourseCard, type Academy } from "@/components/Cards";
 import { Ring } from "@/components/Bars";
 import Icon from "@/components/Icon";
 import Prose from "@/components/Prose";
+import { syllabusLessons } from "@/lib/syllabus";
 
 type Syl = { title?: string; goal?: string; audience?: string; outcomes?: string; methods?: string; assessment?: string; duration?: string; topics?: string };
 type Offer = { year?: number; period?: string; start?: string | null; end?: string | null; schedule?: string; format?: string; certificate?: boolean; deadline?: string | null };
@@ -95,7 +96,9 @@ export default async function AcademyCourse({ params }: { params: Promise<{ erpI
             {isTrainer && (
               <div className="pane">
                 <h3>ტრენერისთვის</h3>
-                <p className="small muted">შექმენით ამ ტრენინგის ონლაინ ვერსია. სახელი, საათები და აღწერა თავისით შეივსება.</p>
+                <p className="small muted">{syllabusLessons(c.syllabus).length
+                  ? `შექმენით ამ ტრენინგის ონლაინ ვერსია. სახელი, საათები და აღწერა თავისით შეივსება, პროგრამის თემებიდან კი ${syllabusLessons(c.syllabus).length} გაკვეთილი შეიქმნება: დაგრჩებათ მასალის ჩაწერა.`
+                  : "შექმენით ამ ტრენინგის ონლაინ ვერსია. სახელი, საათები და აღწერა თავისით შეივსება."}</p>
                 <Link className="btn ghost wide" href={`/trainer?from=${c.erp_id}#new`}>ონლაინ კურსის შექმნა</Link>
               </div>
             )}

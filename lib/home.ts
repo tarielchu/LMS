@@ -27,3 +27,21 @@ export async function soonest(db: SupabaseClient, limit: number) {
     .order("next_start").limit(limit).returns<Academy[]>();
   return data ?? [];
 }
+
+// While there are few online courses, the academy's trainings lead the front pages (the owner chose it on 15.12.2026).
+export const FEW_ONLINE = 3;
+// the trainings to show: those that start next; when too few have a date ahead, those with an open registration, then a quarter
+export async function featured(db: SupabaseClient, limit: number): Promise<{ soon: boolean; items: Academy[] }> {
+  const soon = await soonest(db, limit);
+  if (soon.length >= limit) return { soon: true, items: soon };
+  const { data } = await db.from("erp_course").select(ACADEMY).eq("shown", true)
+    .order("register_url", { ascending: true, nullsFirst: false }).order("starts", { ascending: false }).order("title")
+    .limit(limit + soon.length).returns<Academy[]>();
+  const have = new Set(soon.map((c) => c.erp_id));
+  return { soon: false, items: [...soon, ...(data ?? []).filter((c) => !have.has(c.erp_id))].slice(0, limit) };
+}
+// the catalogue's directions with how many trainings each has
+export async function directions(db: SupabaseClient) {
+  const { data } = await db.rpc("lms_catalog_directions").returns<{ direction: string; n: number }[]>();
+  return Array.isArray(data) ? data : [];
+}

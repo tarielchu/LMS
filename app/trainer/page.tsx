@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
+import { syllabusLessons } from "@/lib/syllabus";
 import { fmtDate } from "@/lib/format";
 import SubmitButton from "@/components/SubmitButton";
 import Icon from "@/components/Icon";
@@ -22,6 +23,7 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
   const { data: src } = /^\d{1,18}$/.test(from)
     ? await supabase.from("erp_course").select("erp_id, title, hours, syllabus").eq("erp_id", from).maybeSingle<{ erp_id: number; title: string; hours: number; syllabus: { goal?: string; audience?: string; outcomes?: string; topics?: string }[] }>()
     : { data: null };
+  const plan = syllabusLessons(src?.syllabus);
   const about = src?.syllabus.map((s) => [s.goal, s.audience && `ვისთვის არის: ${s.audience}`, s.outcomes && `რას ისწავლით:\n${s.outcomes}`, s.topics && `საკითხები:\n${s.topics}`].filter(Boolean).join("\n\n")).filter(Boolean).join("\n\n") ?? "";
   const q = (inbox ?? []) as Inbox[];
   const learners = new Set(courses?.flatMap((c) => c.enrollments.map((e) => e.user_id))).size;
@@ -108,7 +110,8 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
                 </div>
               </div>
               <label htmlFor="template">შაბლონი</label>
-              <select id="template" name="template" defaultValue="">
+              <select id="template" name="template" defaultValue={plan.length ? "syllabus" : ""}>
+                {plan.length > 0 && <option value="syllabus">აკადემიის პროგრამით: {plan.length} გაკვეთილი თემების მიხედვით და შემაჯამებელი ქვიზი</option>}
                 <option value="">ცარიელი კურსი</option>
                 <option value="standard">სტანდარტული: შესავალი, 2 ვიდეო, საკითხავი, ქვიზი</option>
                 <option value="measured">ეფექტიანობის გაზომვით: საწყისი ტესტი, ვიდეო, საკითხავი, საბოლოო ტესტი</option>

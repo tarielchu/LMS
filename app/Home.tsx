@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { KIND_LABEL, XP_PER_LEVEL, clock, fmtDay, level, today } from "@/lib/format";
-import { soonest } from "@/lib/home";
+import { FEW_ONLINE, featured } from "@/lib/home";
 import { AcademyCard, CourseCard, Empty } from "@/components/Cards";
 import { Cover, Path, Ring } from "@/components/Bars";
 import DailyQuestion from "@/components/DailyQuestion";
@@ -17,7 +17,7 @@ const greeting = () => {
 };
 
 export default async function Home({ db, me }: { db: SupabaseClient; me: { id: string; full_name: string; xp: number; streak_days: number } }) {
-  const [{ data: enr }, { data: prog }, dq, rec, weak, sess, academy, { count: certs }] = await Promise.all([
+  const [{ data: enr }, { data: prog }, dq, rec, weak, sess, academy, { count: certs }, { count: nOnline }] = await Promise.all([
     db.from("enrollments").select("course_id, courses!inner(id, title, cover_color, published, lessons(id, position, title, kind, duration_min))").eq("user_id", me.id).is("completed_at", null)
       // an academy's training is shown from the first day, also while its trainer still prepares the lessons
       .or("published.eq.true,and(source.eq.erp,erp_closed_at.is.null)", { referencedTable: "courses" }).returns<Enr[]>(),
@@ -27,9 +27,12 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
     db.rpc("lms_my_weak_topics"),
     db.from("course_sessions").select("id, title, starts_at, course_id, courses(title)").gte("starts_at", new Date().toISOString()).order("starts_at").limit(20)
       .returns<{ id: string; title: string; starts_at: string; course_id: string; courses: { title: string } }[]>(),
-    soonest(db, 4),
+    featured(db, 4),
     db.from("certificates").select("code", { count: "exact", head: true }).eq("user_id", me.id),
+    db.from("courses").select("id", { count: "exact", head: true }).eq("published", true).eq("source", "lms"),
   ]);
+  // few online courses yet: the academy's trainings before the suggested courses
+  const few = (nOnline ?? 0) < FEW_ONLINE;
   const order = new Map(prog?.map((p, i) => [p.lesson_id as string, i]));
   const active = (enr ?? []).map(({ courses: c }) => {
     const ls = c.lessons.slice().sort((a, b) => a.position - b.position);
@@ -98,18 +101,17 @@ export default async function Home({ db, me }: { db: SupabaseClient; me: { id: s
                 </div>
               ) : <Empty title="აქტიური კურსი არ გაქვთ"><Link href="/catalog" className="btn">კურსის არჩევა</Link></Empty>}
             </div>
-            {recs.length > 0 && (
-              <div>
+            {(few ? ["academy", "recs"] : ["recs", "academy"]).map((part) => part === "recs" ? recs.length > 0 && (
+              <div key="recs">
                 <div className="sec-head"><h2>თქვენთვის შერჩეული</h2><Link className="more" href="/catalog?tab=online">ყველა ონლაინ კურსი</Link></div>
                 <div className="grid">{recs.slice(0, recs.length === 3 ? 2 : 4).map((c) => <CourseCard key={c.id} c={c} />)}</div>
               </div>
-            )}
-            {academy.length > 0 && (
-              <div>
-                <div className="sec-head"><h2>აკადემიაში მალე იწყება</h2><Link className="more" href="/catalog?tab=academy">ყველა ტრენინგი</Link></div>
-                <div className="grid">{academy.map((c) => <AcademyCard key={c.erp_id} c={c} />)}</div>
+            ) : academy.items.length > 0 && (
+              <div key="academy">
+                <div className="sec-head"><h2>{academy.soon ? "აკადემიაში მალე იწყება" : "აკადემიის ტრენინგები"}</h2><Link className="more" href="/catalog?tab=academy">ყველა ტრენინგი</Link></div>
+                <div className="grid">{academy.items.map((c) => <AcademyCard key={c.erp_id} c={c} />)}</div>
               </div>
-            )}
+            ))}
           </div>
           <div className="stack">
             {dq.data && <DailyQuestion q={dq.data} />}
