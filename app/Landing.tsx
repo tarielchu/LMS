@@ -1,72 +1,85 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { FEW_ONLINE, ONLINE, asCard, directions, featured, trainerNames, type OnlineRow } from "@/lib/home";
-import { AcademyCard, CourseCard } from "@/components/Cards";
-import { Ring } from "@/components/Bars";
+import { FEW_ONLINE, ONLINE, asCard, byDirection, register, trainerNames, type OnlineRow } from "@/lib/home";
+import { Courses, Trainings } from "@/components/Register";
+import Tally, { sumHours } from "@/components/Hours";
+import CertCheck from "@/components/CertCheck";
 import Icon from "@/components/Icon";
 import { erpReady } from "@/lib/erp";
 
-export default async function Landing({ db }: { db: SupabaseClient }) {
-  const [{ data: courses, count }, trainers, academy, { count: nAcademy }, dirs] = await Promise.all([
-    db.from("courses").select(ONLINE, { count: "exact" }).eq("published", true).eq("source", "lms").order("created_at", { ascending: false }).limit(8).returns<OnlineRow[]>(),
-    trainerNames(db), featured(db, 8),
-    db.from("erp_course").select("erp_id", { count: "exact", head: true }).eq("shown", true),
-    directions(db),
+const FIRST = 8;
+
+export default async function Landing({ db, dir }: { db: SupabaseClient; dir: string }) {
+  const [{ data: courses, count }, trainers, all] = await Promise.all([
+    db.from("courses").select(ONLINE, { count: "exact" }).eq("published", true).eq("source", "lms").order("created_at", { ascending: false }).limit(FIRST).returns<OnlineRow[]>(),
+    trainerNames(db), register(db),
   ]);
-  // few online courses yet: the academy's trainings and their directions come first, the online courses after them
-  const few = (count ?? 0) < FEW_ONLINE;
+  const dirs = byDirection(all), named = dirs.filter((d) => d.direction), unknown = all.filter((c) => !(c.hours > 0)).length;
+  const hit = dir ? all.filter((c) => c.direction === dir) : all, shown = dir ? hit : hit.slice(0, FIRST), open = shown.filter((c) => !(c.hours > 0)).length;
+  const to = (d: string) => `/?${d ? new URLSearchParams({ dir: d }) : ""}#register`;
+
   const online = !!courses?.length && (
-    <div key="online">
-      <div className="sec-head"><h2>ონლაინ კურსები</h2><Link href="/catalog?tab=online" className="more">ყველა კურსი</Link></div>
-      {few && <p className="muted" style={{ margin: "-6px 0 14px" }}>ონლაინ კურსები ახლა ემატება: აკადემიის ტრენერები ამზადებენ.</p>}
-      <div className="grid">{courses.map((c) => <CourseCard key={c.id} c={asCard(c, trainers, new Map())} />)}</div>
-    </div>
-  );
-  const trainings = academy.items.length > 0 && (
-    <div key="academy">
-      <div className="sec-head"><h2>{academy.soon ? "აკადემიაში მალე იწყება" : "აკადემიის ტრენინგები"}</h2><span className="row" style={{ gap: 18 }}><Link href="/calendar" className="more">კალენდარი</Link><Link href="/catalog?tab=academy" className="more">ყველა ტრენინგი</Link></span></div>
-      <div className="grid">{academy.items.map((c) => <AcademyCard key={c.erp_id} c={c} />)}</div>
-    </div>
-  );
-  const areas = few && dirs.length > 1 && (
-    <div key="dirs">
-      <div className="sec-head"><h2>მიმართულებები</h2></div>
-      <div className="grid dirs">
-        {dirs.map((d) => (
-          <Link key={d.direction} href={`/catalog?${new URLSearchParams({ tab: "academy", dir: d.direction })}`} className="card ac">
-            <h3>{d.direction}</h3>
-            <div className="foot"><span>{d.n} ტრენინგი</span><Icon n="right" size={18} /></div>
-          </Link>
-        ))}
+    <section className="band sheet" key="online">
+      <div className="wrap">
+        <div className="sec-head"><h2 className="title">ონლაინ კურსები</h2><Link href="/catalog?tab=online" className="more">ყველა ონლაინ კურსი</Link></div>
+        {(count ?? 0) < FEW_ONLINE && <p className="muted" style={{ margin: "-6px 0 18px" }}>ონლაინ კურსებს აკადემიის ტრენერები ამზადებენ და სია თანდათან შეივსება.</p>}
+        <Courses items={courses.map((c) => asCard(c, trainers, new Map()))} />
       </div>
-    </div>
+    </section>
   );
+  const trainings = all.length > 0 && (
+    <section className="band sheet" id="register" key="register">
+      <div className="wrap">
+        <div className="sec-head">
+          <h2 className="title">ტრენინგების რეესტრი</h2>
+          <form className="search" role="search" action="/catalog">
+            <input type="hidden" name="tab" value="academy" />
+            <Icon n="search" />
+            <input name="q" placeholder="ძებნა დასახელებით ან კოდით" aria-label="ძებნა რეესტრში" type="search" />
+          </form>
+        </div>
+        {named.length > 1 && (
+          <nav className="chips" aria-label="მიმართულება">
+            <Link href={to("")} scroll={false} className={`chip ${dir ? "" : "on"}`} aria-current={dir ? undefined : "true"}>ყველა <small className="num">{all.length}</small></Link>
+            {named.map((d) => <Link key={d.direction} href={to(d.direction)} scroll={false} className={`chip ${dir === d.direction ? "on" : ""}`} aria-current={dir === d.direction ? "true" : undefined}>{d.direction} <small className="num">{d.n}</small></Link>)}
+          </nav>
+        )}
+        <Trainings items={shown} foot={
+          <>
+            <span className="small">ნაჩვენებია <span className="num">{shown.length} / {all.length}</span>, ჯამი <span className="num">{sumHours(shown)}</span> სთ{open > 0 && <>, <span className="num">{open}</span> ტრენინგის საათები დაზუსტდება</>}</span>
+            {shown.length < hit.length && <Link className="btn ghost" href="/catalog?tab=academy">ყველა {all.length} ჩანაწერის ჩვენება</Link>}
+          </>
+        } />
+      </div>
+    </section>
+  );
+
   return (
     <>
-      <section className="band hero land">
-        <Ring />
-        <div className="wrap">
-          <h1>უწყვეტი პროფესიული განვითარება</h1>
-          <p>{few
-            ? "ფინანსთა სამინისტროს აკადემიის ტრენინგები და ონლაინ კურსები: განრიგი, რეგისტრაცია, გაკვეთილები და სერტიფიკატი, რომლის ნამდვილობასაც ნებისმიერი ამოწმებს."
-            : "ფინანსთა სამინისტროს აკადემიის ონლაინ კურსები: გაკვეთილები, ტესტები და სერტიფიკატი, რომლის ნამდვილობასაც ნებისმიერი ამოწმებს."}</p>
-          <div className="row">
-            <Link href="/login?mode=register" className="btn light">უფასო რეგისტრაცია</Link>
-            {erpReady() && <a href="/auth/erp/start" className="btn clear">ERP ანგარიშით შესვლა</a>}
-            <Link href="/catalog" className="btn clear">კატალოგი</Link>
+      <section className="band page-top">
+        <div className="wrap half">
+          <div>
+            <h1 style={{ fontSize: "clamp(36px,5.3vw,76px)", lineHeight: 1.06, margin: "0 0 28px" }}>უწყვეტი პროფესიული განვითარება</h1>
+            <p className="lead" style={{ margin: "0 0 32px" }}>აკადემიის {all.length || ""} ტრენინგი ერთ რეესტრშია. ყოველი გავლილი საათი იწერება თქვენს ჩანაწერში და დასტურდება სერტიფიკატით, რომლის ნამდვილობას ნებისმიერი დაინტერესებული პირი შეამოწმებს.</p>
+            <div className="row" style={{ gap: 14 }}>
+              <Link href="/login?mode=register" className="btn big">რეგისტრაცია</Link>
+              {erpReady() && <a href="/auth/erp/start" className="btn big ghost">ERP ანგარიშით შესვლა</a>}
+            </div>
           </div>
-          <ul className="facts">
-            {!!nAcademy && <li><Icon n="building" />{nAcademy} ტრენინგი აკადემიაში</li>}
-            {few ? dirs.length > 1 && <li><Icon n="compass" />{dirs.length} მიმართულება</li> : <li><Icon n="play" />{count} ონლაინ კურსი</li>}
-            <li><Icon n="cert" />სერტიფიკატი QR კოდით</li>
-          </ul>
+          {named.length > 0 && (
+            <div>
+              <div className="row between" style={{ alignItems: "baseline", gap: "6px 24px", paddingBottom: 12 }}><b style={{ fontSize: 19 }}>რეესტრი მიმართულებებით</b><span className="key">ერთი ხაზი ერთი საათია</span></div>
+              {dirs.map((d) => {
+                const body = <><span><b>{d.direction || "სხვა"}</b><span className="small">{d.n} ტრენინგი</span></span><Tally n={d.hours} size="m" /><span className="h"><span className="mono">{d.hours}</span> სთ</span></>;
+                return d.direction ? <Link key={d.direction} className="dir" href={to(d.direction)}>{body}</Link> : <div key="" className="dir">{body}</div>;
+              })}
+              <p className="dir-sum"><span className="muted">{unknown > 0 && `${unknown} ტრენინგის საათები დაზუსტდება და ჯამში ჯერ არ შედის.`}</span><b>სულ <span className="mono">{sumHours(all)}</span> სთ</b></p>
+            </div>
+          )}
         </div>
       </section>
-      <section className="band">
-        <div className="wrap stack" style={{ gap: 44 }}>
-          {few ? [areas, trainings, online] : [online, trainings]}
-        </div>
-      </section>
+      {(count ?? 0) < FEW_ONLINE ? [trainings, online] : [online, trainings]}
+      <CertCheck />
     </>
   );
 }

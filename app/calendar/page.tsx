@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
 import { gcalUrl } from "@/lib/cal";
-import { clock, dayOf, fmtDate, fmtDay } from "@/lib/format";
-import { ACADEMY, Empty, type Academy } from "@/components/Cards";
+import { WEEKDAYS, clock, dayMonth, dayOf, weekdayNo } from "@/lib/format";
+import { ACADEMY, Empty, type Academy } from "@/components/Register";
+import { placeName } from "@/components/Weeks";
 
 export const metadata: Metadata = { title: "კალენდარი" };
 type S = { id: string; title: string; starts_at: string; duration_min: number; location: string; course_id: string; courses: { title: string } };
@@ -31,26 +32,30 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   rows.forEach((r) => { const m = new Date(`${r.day}T12:00:00Z`).toLocaleDateString("ka-GE", { month: "long", year: "numeric", timeZone: "UTC" }); months.set(m, [...(months.get(m) ?? []), r]); });
   const tabs: [string, string, number][] = [["", "ყველა", all.length], ...(user ? [["mine", "ჩემი შეხვედრები", all.filter((r) => r.mine).length] as [string, string, number]] : []), ["academy", "აკადემიის ტრენინგები", (ac ?? []).length]];
   return (
-    <section className="band">
-      <div className="wrap narrow">
+    <>
+    <section className="band" style={{ paddingBottom: 0 }}>
+      <div className="wrap">
         <h1 style={{ margin: 0 }}>კალენდარი</h1>
-        <nav className="tabs" aria-label="რა ჩანს">
+        <nav className="tabs" aria-label="რა ჩანს" style={{ marginBottom: 0, borderBottom: 0 }}>
           {tabs.map(([k, label, n]) => <Link key={k} href={k ? `/calendar?only=${k}` : "/calendar"} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{label} <span className="num small">{n}</span></Link>)}
         </nav>
-        <div className="stack">
+      </div>
+    </section>
+    <section className="band sheet">
+        <div className="wrap">
           {[...months].map(([m, list]) => (
-            <div key={m}>
-              <h2>{m}</h2>
-              <div className="pane">
+            <section key={m} className="sec">
+              <header><h2>{m}</h2></header>
+              <div>
                 {list.map((r) => (
-                  <div key={r.key} className="evt">
-                    <div className="date"><b>{fmtDay(`${r.day}T12:00:00Z`).split(" ")[0]}</b><span>{fmtDay(`${r.day}T12:00:00Z`).split(" ")[1]}</span></div>
+                  <div key={r.key} className={`evt ${r.mine ? "mine" : ""}`}>
+                    <div className="date"><b>{Number(r.day.slice(8))}</b><span className="small">{dayMonth(r.day).split(" ")[1]}, <span className="muted">{WEEKDAYS[weekdayNo(r.day)]}</span></span></div>
                     {r.s ? (
                       <>
                         <div className="grow">
-                          <b>{r.s.title}</b>{r.mine && <span className="tag" style={{ marginInlineStart: 8 }}>ჩემი კურსი</span>}
+                          <div className="row" style={{ gap: "2px 10px" }}><b>{r.s.title}</b>{r.mine && <span className="tag">ჩემი ტრენინგი</span>}</div>
                           <div className="small muted"><Link href={`/courses/${r.s.course_id}`}>{r.s.courses.title}</Link></div>
-                          <div className="small muted">{clock(r.s.starts_at)}, {r.s.duration_min} წთ{r.s.location && ` · ${r.s.location}`}</div>
+                          <div className="small muted"><span className="num">{clock(r.s.starts_at)}</span>, {r.s.duration_min} წუთი, {placeName(r.s.location)}</div>
                         </div>
                         <div className="row" style={{ gap: 6 }}>
                           <a className="btn ghost sm" href={gcalUrl({ ...r.s, course_title: r.s.courses.title }, `${site}/courses/${r.s.course_id}`)} target="_blank" rel="noreferrer" aria-label={`${r.s.title}: Google კალენდარში დამატება`}>Google</a>
@@ -61,7 +66,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                       <>
                         <div className="grow">
                           <Link href={`/catalog/${r.a!.erp_id}`} style={{ textDecoration: "none" }}><b>{r.a!.title}</b></Link>
-                          <div className="small muted">აკადემიის ტრენინგი იწყება {fmtDate(r.day)}{Number(r.a!.hours) > 0 && ` · ${r.a!.hours} საათი`}</div>
+                          <div className="small muted">აკადემიის ტრენინგის დაწყება{Number(r.a!.hours) > 0 && `, ${r.a!.hours} საათი`}</div>
                         </div>
                         {r.a!.register_url ? <a className="btn sm" href={r.a!.register_url}>რეგისტრაცია</a> : <Link className="btn ghost sm" href={`/catalog/${r.a!.erp_id}`}>ნახვა</Link>}
                       </>
@@ -69,11 +74,11 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           ))}
           {!rows.length && <Empty title={tab === "mine" ? "შეხვედრა არ გაქვთ დაგეგმილი" : "კალენდარი ჯერ ცარიელია"}><p>როცა ტრენერი შეხვედრას დანიშნავს, აქ გამოჩნდება.</p></Empty>}
         </div>
-      </div>
     </section>
+    </>
   );
 }

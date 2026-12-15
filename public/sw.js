@@ -1,5 +1,5 @@
 // Emofa LMS service worker: app shell + offline reading of pages you have opened.
-const V = "emofa-v3";
+const V = "emofa-v4";
 const PAGES = "emofa-pages"; // one person's pages; components/PwaRegister.tsx deletes them when another person (or nobody) is signed in
 const DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // there the file names do not change with the code
 const SHELL = ["/offline.html", "/icon-192.png", "/manifest.webmanifest"];

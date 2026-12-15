@@ -104,10 +104,6 @@ export default async function Trainer({ searchParams }: { searchParams: Promise<
                   <label htmlFor="hours">საათები</label>
                   <input id="hours" name="hours" type="number" min={1} defaultValue={src?.hours || 4} />
                 </div>
-                <div style={{ width: 90 }}>
-                  <label htmlFor="cover_color">ფერი</label>
-                  <input id="cover_color" name="cover_color" type="color" defaultValue="#0c69b7" style={{ padding: 4 }} />
-                </div>
               </div>
               <label htmlFor="template">შაბლონი</label>
               <select id="template" name="template" defaultValue={plan.length ? "syllabus" : ""}>

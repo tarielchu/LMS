@@ -6,7 +6,7 @@ import LessonView from "./LessonView";
 import Notes from "./Notes";
 import Icon from "@/components/Icon";
 import LessonList, { freeLook } from "@/components/LessonList";
-import { Path } from "@/components/Bars";
+import Tally from "@/components/Hours";
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
   const { id, lessonId } = await params;
@@ -17,7 +17,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     user ? supabase.from("enrollments").select("course_id").eq("user_id", user.id).eq("course_id", id).maybeSingle() : Promise.resolve({ data: null }),
     // text and video come from a function that checks enrolment; the table itself does not give them out
     supabase.rpc("lms_lesson_content", { p_lesson: lessonId }).maybeSingle<{ body: string; video_url: string | null }>(),
-    supabase.from("courses").select("title, published, trainer_id").eq("id", id).maybeSingle(),
+    supabase.from("courses").select("title, hours, published, trainer_id").eq("id", id).maybeSingle(),
   ]);
   if (!meta || !lessons || !course) notFound();
   const isStaff = !!profile && (profile.role === "admin" || course.trainer_id === profile.id);
@@ -26,8 +26,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (!course.published && !isStaff) {
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p className="lead">კურსი დროებით დახურულია. თქვენი პროგრესი შენახულია.</p>
-        <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
+        <p className="lead">ტრენინგი დროებით დახურულია. თქვენი ჩანაწერი შენახულია.</p>
+        <Link className="btn" href={`/courses/${id}`}>ტრენინგის გვერდი</Link>
       </div></section>
     );
   }
@@ -35,8 +35,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     if (!user) redirect(`/login?next=${encodeURIComponent(`/courses/${id}/lessons/${lessonId}`)}`);
     return (
       <section className="band"><div className="wrap empty" style={{ maxWidth: 560 }}>
-        <p className="lead">ამ გაკვეთილის სანახავად ჩაირიცხეთ კურსზე.</p>
-        <Link className="btn" href={`/courses/${id}`}>კურსის გვერდი</Link>
+        <p className="lead">ამ გაკვეთილის სანახავად ჩაირიცხეთ ტრენინგზე.</p>
+        <Link className="btn" href={`/courses/${id}`}>ტრენინგის გვერდი</Link>
       </div></section>
     );
   }
@@ -64,17 +64,25 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const idx = lessons.findIndex((l) => l.id === lessonId);
   const next = lessons[idx + 1];
   const prev = lessons[idx - 1];
+  const count = lessons.filter((l) => done.has(l.id)).length, hours = Number(course.hours) || 0;
 
   return (
-    <section className="band">
-      <div className="wrap two">
+    <section className="band" style={{ paddingTop: 12 }}>
+      <div className="wrap">
+        <Link href={`/courses/${id}`} className="back" style={{ minHeight: 44 }}><Icon n="left" size={18} />{course.title}</Link>
+      </div>
+      <div className="wrap lesson">
         <div>
-          <Link href={`/courses/${id}`} className="back"><Icon n="left" size={18} />{course.title}</Link>
-          <h1 style={{ margin: "10px 0 4px" }}>{lesson.title}</h1>
-          <p className="small muted" style={{ margin: "0 0 18px" }}>გაკვეთილი {idx + 1} / {lessons.length} · {KIND_LABEL[lesson.kind]}, {lesson.duration_min} წთ</p>
+          <h1 style={{ margin: "0 0 22px" }}>{lesson.title}</h1>
+          <dl className="facts" style={{ margin: "0 0 26px" }}>
+            <div><dt>გაკვეთილი</dt><dd className="mono">{idx + 1}/{lessons.length}</dd></div>
+            <div><dt>სახე</dt><dd>{KIND_LABEL[lesson.kind]}</dd></div>
+            <div><dt>ხანგრძლივობა</dt><dd>{lesson.duration_min} წუთი</dd></div>
+            {user && enr && <div><dt>მდგომარეობა</dt><dd style={done.has(lessonId) ? { color: "var(--ok)" } : undefined}>{done.has(lessonId) ? "დასრულებულია" : "მიმდინარეობს"}</dd></div>}
+          </dl>
           {preview && (
             <div className="notice">
-              ამ გაკვეთილს უფასოდ ნახულობთ. სრული კურსისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხეთ</b></Link>.
+              ეს გაკვეთილი ჩარიცხვამდეც ღიაა. სრული ტრენინგისთვის <Link href={`/courses/${id}`}><b>ჩაირიცხეთ</b></Link>.
             </div>
           )}
           {isStaff && !enr && <div className="notice">ასე ხედავს გაკვეთილს მსმენელი. თქვენი პროგრესი არ აღირიცხება.</div>}
@@ -93,10 +101,20 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         </div>
         <aside className="stack">
           <details className="pane fold" open>
-            <summary>პროგრამა<Icon n="down" /></summary>
-            {enr && <div style={{ margin: "0 0 12px" }}><Path total={lessons.length} done={done.size} /></div>}
+            <summary>ტრენინგის შინაარსი<Icon n="down" /></summary>
             <LessonList course={id} lessons={lessons} done={done} now={lessonId} open={(l) => !!enr || isStaff || freeLook(l)} />
+            <div className="total small" style={{ marginTop: 0, paddingTop: 12 }}>
+              {enr ? <span>დასრულებულია <span className="num">{count}/{lessons.length}</span></span> : <span />}
+              <span>სულ <span className="num">{lessons.reduce((a, l) => a + l.duration_min, 0)}</span> წთ</span>
+            </div>
           </details>
+          {enr && hours > 0 && (
+            <div>
+              <div className="row between" style={{ marginBottom: 8 }}><b>{hours} საათი</b><span className="small muted">{count >= lessons.length ? "დასრულებულია" : "მიმდინარე"}</span></div>
+              <Tally n={hours} size="m" tone={count >= lessons.length ? "ok" : "wait"} />
+              <p className="small muted" style={{ margin: "10px 0 0" }}>საათები თქვენს ჩანაწერში სერტიფიკატთან ერთად დადასტურდება.</p>
+            </div>
+          )}
           {enr && <Notes key={lessonId} lessonId={lessonId} initial={note?.body ?? ""} />}
         </aside>
       </div>

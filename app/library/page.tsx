@@ -4,7 +4,7 @@ import { fmtDate, fmtSize } from "@/lib/format";
 import SubmitButton from "@/components/SubmitButton";
 import LibraryUpload from "./LibraryUpload";
 import Icon from "@/components/Icon";
-import { Empty } from "@/components/Cards";
+import { Empty } from "@/components/Register";
 import { addLink, removeItem } from "./actions";
 
 type Item = { id: string; title: string; description: string; category: string; url: string | null; storage_path: string | null; size_bytes: number | null; created_at: string };
@@ -24,16 +24,21 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   const link = (i: Item) => i.url ?? supabase.storage.from("library").getPublicUrl(i.storage_path!).data.publicUrl;
 
   return (
-    <section className="band">
+    <>
+    <section className="band page-top">
       <div className="wrap">
-        <div className="row between" style={{ marginBottom: 18 }}>
-          <div><h1 style={{ margin: 0 }}>ბიბლიოთეკა</h1><p className="muted" style={{ margin: "4px 0 0" }}>კანონმდებლობა, სახელმძღვანელოები და სხვა დოკუმენტები.</p></div>
+        <div className="sec-head" style={{ margin: 0 }}>
+          <div><h1 style={{ margin: 0 }}>ბიბლიოთეკა</h1><p className="lead" style={{ margin: "12px 0 0" }}>კანონმდებლობა, სახელმძღვანელოები და სხვა დოკუმენტები.</p></div>
           <form className="search" role="search">
             {cat && <input type="hidden" name="cat" value={cat} />}
             <Icon n="search" />
-            <input name="q" defaultValue={q} placeholder="მოძებნეთ დოკუმენტი" aria-label="ძიება" type="search" />
+            <input name="q" defaultValue={q} placeholder="დოკუმენტის ძებნა" aria-label="დოკუმენტის ძებნა" type="search" />
           </form>
         </div>
+      </div>
+    </section>
+    <section className="band sheet">
+      <div className="wrap">
         {error && <div className="notice bad">{error}</div>}
         <div className="chips">
           <Link href={href("")} className={`chip ${!cat ? "on" : ""}`}>ყველა</Link>
@@ -49,7 +54,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
                     <span className="grow">
                       <b>{i.title}</b>
                       {i.description && <span className="small muted" style={{ display: "block" }}>{i.description}</span>}
-                      <span className="small muted" style={{ display: "block" }}>{i.category} · {fmtDate(i.created_at)}{i.size_bytes ? ` · ${fmtSize(i.size_bytes)}` : ""}</span>
+                      <span className="small muted" style={{ display: "block" }}>{i.category}, {fmtDate(i.created_at)}{i.size_bytes ? `, ${fmtSize(i.size_bytes)}` : ""}</span>
                     </span>
                     <Icon n="open" size={18} />
                   </a>
@@ -75,5 +80,6 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         </div>
       </div>
     </section>
+    </>
   );
 }

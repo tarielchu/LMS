@@ -33,7 +33,7 @@ export default function VideoPlayer({ src, lessonId, onEnded }: { src: string; l
     <div>
       <div className="player"><video ref={v} src={src} controls playsInline preload="metadata" /></div>
       <div className="row small" style={{ justifyContent: "space-between", marginTop: 8 }}>
-        <div className="seg" style={{ gridTemplateColumns: `repeat(${SPEEDS.length},auto)`, padding: 3 }} role="group" aria-label="სიჩქარე">
+        <div className="seg" style={{ gridTemplateColumns: `repeat(${SPEEDS.length},auto)` }} role="group" aria-label="სიჩქარე">
           {SPEEDS.map((s) => <button key={s} type="button" className={speed === s ? "on" : ""} aria-pressed={speed === s} onClick={() => setRate(s)}>{s}×</button>)}
         </div>
         {resumed != null && <span className="muted">გაგრძელდა {mmss(resumed)}-დან</span>}

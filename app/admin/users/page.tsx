@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
-import { fmtDate } from "@/lib/format";
+import { GAME, fmtDate } from "@/lib/format";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
 import { createUser, setName, setRole } from "../actions";
 import SubmitButton from "@/components/SubmitButton";
@@ -58,7 +58,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       {created && <div className="notice ok">ანგარიში შეიქმნა: {created}</div>}
       <div className="scroll" style={{ marginTop: 12 }}>
         <table>
-          <thead><tr><th>სახელი</th><th>ელ. ფოსტა</th><th>როლი</th><th>XP</th><th>კურსი</th><th>რეგისტრაცია</th></tr></thead>
+          <thead><tr><th>სახელი</th><th>ელ. ფოსტა</th><th>როლი</th>{GAME && <th>XP</th>}<th>კურსი</th><th>რეგისტრაცია</th></tr></thead>
           <tbody>
             {users?.map((u) => (
               <tr key={u.id}>
@@ -83,12 +83,12 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
                     </AutoSubmitSelect>
                   </form>
                 </td>
-                <td>{u.xp}</td>
+                {GAME && <td>{u.xp}</td>}
                 <td>{u.enrollments[0]?.count ?? 0}</td>
                 <td className="small">{fmtDate(u.created_at)}</td>
               </tr>
             ))}
-            {!users?.length && <tr><td colSpan={6} className="muted">ვერაფერი მოიძებნა.</td></tr>}
+            {!users?.length && <tr><td colSpan={GAME ? 6 : 5} className="muted">ვერაფერი მოიძებნა.</td></tr>}
           </tbody>
         </table>
       </div>

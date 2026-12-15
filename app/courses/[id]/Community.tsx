@@ -59,7 +59,7 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
   );
 
   return (
-    <div id="discussion" className="stack" style={{ marginTop: 24 }}>
+    <div id="discussion" className="stack" style={{ marginTop: 56 }}>
       {news && news.length > 0 && (
         <div className="pane">
           <h2>განცხადებები</h2>
@@ -80,7 +80,7 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
         {canTalk ? (
           <div className="pane">
             <h2>კითხვები და დისკუსია</h2>
-            <p className="small muted">დასვით კითხვა ტრენერს ან განიხილეთ კურსი სხვა მსმენელებთან.</p>
+            <p className="small muted">დასვით კითხვა ტრენერს ან განიხილეთ თემა სხვა მონაწილეებთან.</p>
             <form action={postComment.bind(null, courseId)} style={{ marginBottom: 18 }}>
               <textarea name="body" rows={3} required placeholder="დაწერეთ კითხვა ან კომენტარი…" aria-label="კომენტარი" />
               <div className="row between" style={{ marginTop: 8 }}>
@@ -97,15 +97,15 @@ export default async function Community({ supabase, courseId, userId, canTalk, i
           <h2>შეფასებები</h2>
           {rv.length > 0 ? (
             <div className="row" style={{ gap: 24, marginBottom: 12 }}>
-              <div><b className="num big">{avg.toFixed(1)}</b> <StarRow value={avg} /><div className="small muted">კურსი · {rv.length} შეფასება</div></div>
-              {trs.length > 0 && <div><b className="num big">{tavg.toFixed(1)}</b> <StarRow value={tavg} /><div className="small muted">ტრენერი</div></div>}
+              <div><b className="num fig">{avg.toFixed(1)}</b> <StarRow value={avg} /><div className="small muted">ტრენინგი, {rv.length} შეფასება</div></div>
+              {trs.length > 0 && <div><b className="num fig">{tavg.toFixed(1)}</b> <StarRow value={tavg} /><div className="small muted">ტრენერი</div></div>}
             </div>
           ) : <p className="small muted">ჯერ შეფასება არ არის.</p>}
           {canTalk && !isStaff && (
             <details open={!mine} style={{ margin: "8px 0 16px" }}>
-              <summary className="sum">{mine ? "თქვენი შეფასების შეცვლა" : "შეაფასეთ კურსი"}</summary>
+              <summary className="sum">{mine ? "თქვენი შეფასების შეცვლა" : "შეაფასეთ ტრენინგი"}</summary>
               <form action={saveReview.bind(null, courseId)}>
-                <Stars name="rating" label="კურსი" defaultValue={mine?.rating ?? 0} required />
+                <Stars name="rating" label="ტრენინგი" defaultValue={mine?.rating ?? 0} required />
                 <Stars name="trainer_rating" label="ტრენერი" defaultValue={mine?.trainer_rating ?? 0} />
                 <textarea name="comment" rows={2} defaultValue={mine?.comment ?? ""} placeholder="რა მოგეწონათ, რა გავაუმჯობესოთ? (არასავალდებულო)" aria-label="კომენტარი" />
                 <SubmitButton style={{ marginTop: 8 }}>შენახვა</SubmitButton>

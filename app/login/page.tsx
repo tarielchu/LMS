@@ -3,7 +3,6 @@ import Link from "next/link";
 import { signIn, signUp, signInWithGoogle, requestReset } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
 import Icon from "@/components/Icon";
-import { Ring } from "@/components/Bars";
 import { erpReady } from "@/lib/erp";
 
 export const metadata: Metadata = { title: "შესვლა" };
@@ -18,14 +17,17 @@ export default async function Login({
   const link = (m?: string) => `/login?${new URLSearchParams({ ...(m && { mode: m }), ...(next !== "/" && { next }) })}`;
   return (
     <section className="sign">
-      <div className="hero">
-        <Ring />
-        <h1>აკადემიის ონლაინ კურსები</h1>
-        <p>გაკვეთილები, ტესტები და სერტიფიკატი ერთ ადგილას. ისწავლეთ თქვენთვის მოსახერხებელ დროს: გავლილი შენახულია.</p>
+      <div>
+        <p className="title" style={{ maxWidth: "14ch", margin: 0, fontSize: "clamp(32px,4.4vw,62px)" }}>თქვენი პროფესიული განვითარების ჩანაწერი</p>
+        <ul>
+          <li><b>ჩანაწერი</b><span>დასრულებული ტრენინგები და დადასტურებული საათები ერთ ადგილას.</span></li>
+          <li><b>სამი კვირა</b><span>შეხვედრები, ვადები და გაკვეთილები, რომლებსაც თქვენთვის მოსახერხებელ დროს გაივლით.</span></li>
+          <li><b>სერტიფიკატი</b><span>ნომრითა და QR კოდით: მის ნამდვილობას ნებისმიერი შეამოწმებს.</span></li>
+        </ul>
       </div>
-      <div className="form">
+      <div className="form pane">
         <div>
-          <h1 style={{ marginBottom: 6 }}>{forgot ? "პაროლის აღდგენა" : register ? "რეგისტრაცია" : "შესვლა"}</h1>
+          <h1 style={{ marginBottom: 12, fontSize: "clamp(30px,3.2vw,42px)" }}>{forgot ? "პაროლის აღდგენა" : register ? "რეგისტრაცია" : "შესვლა"}</h1>
           {error && <div className="notice bad" role="alert">{error}</div>}
           {info && <div className="notice" role="status">{info}</div>}
           {forgot ? (
@@ -33,7 +35,7 @@ export default async function Login({
               <p className="muted" style={{ margin: 0 }}>ჩაწერეთ ელფოსტა და გამოგიგზავნით ბმულს ახალი პაროლის დასაყენებლად.</p>
               <label htmlFor="email">ელფოსტა</label>
               <input id="email" name="email" type="email" required autoComplete="email" />
-              <SubmitButton className="wide" style={{ marginTop: 18 }}>ბმულის გაგზავნა</SubmitButton>
+              <SubmitButton className="big wide" style={{ marginTop: 18 }}>ბმულის გაგზავნა</SubmitButton>
               <p style={{ marginTop: 16 }}><Link href="/login">შესვლაზე დაბრუნება</Link></p>
             </form>
           ) : (
@@ -41,7 +43,7 @@ export default async function Login({
               {!register && erpReady() && (
                 <>
                   <p className="muted small" style={{ margin: "10px 0 8px" }}>აკადემიის თანამშრომელი ხართ? შედით იმავე ანგარიშით, რომლითაც ERP-ში შედიხართ.</p>
-                  <a className="btn wide" href={`/auth/erp/start?next=${encodeURIComponent(next)}`}><Icon n="building" />ERP ანგარიშით შესვლა</a>
+                  <a className="btn big wide" href={`/auth/erp/start?next=${encodeURIComponent(next)}`}><Icon n="building" />ERP ანგარიშით შესვლა</a>
                   <div className="or">ან ელფოსტით</div>
                 </>
               )}
@@ -61,7 +63,7 @@ export default async function Login({
                   {!register && <Link href="/login?mode=forgot" className="more small">დაგავიწყდათ?</Link>}
                 </div>
                 <input id="password" name="password" type="password" required minLength={8} autoComplete={register ? "new-password" : "current-password"} />
-                <SubmitButton className={register || !erpReady() ? "wide" : "wide ghost"} style={{ marginTop: 18 }}>{register ? "ანგარიშის შექმნა" : "შესვლა"}</SubmitButton>
+                <SubmitButton className={register || !erpReady() ? "big wide" : "big wide ghost"} style={{ marginTop: 18 }}>{register ? "ანგარიშის შექმნა" : "შესვლა"}</SubmitButton>
               </form>
               {process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1" && (
                 <form action={signInWithGoogle} style={{ marginTop: 10 }}>

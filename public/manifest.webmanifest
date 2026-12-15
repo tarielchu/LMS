@@ -5,8 +5,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#131e3f",
-  "theme_color": "#131e3f",
+  "background_color": "#f3dccf",
+  "theme_color": "#f3dccf",
   "lang": "ka",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
@@ -14,7 +14,7 @@
     { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "მთავარი", "url": "/" },
+    { "name": "ჩემი ჩანაწერი", "url": "/" },
     { "name": "კატალოგი", "url": "/catalog" },
     { "name": "კალენდარი", "url": "/calendar" }
   ]

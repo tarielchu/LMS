@@ -21,13 +21,13 @@ export default async function Checkin({ params, searchParams }: { params: Promis
   return (
     <section className="band">
       <div className="wrap" style={{ maxWidth: 460 }}>
-        <div className="pane" style={{ textAlign: "center" }}>
+        <div className="pane">
           <h1>დასწრების დადასტურება</h1>
           {ok ? (
             <>
-              <span className="dot d" style={{ width: 64, height: 64, margin: "4px auto 14px" }}><Icon n="check" size={34} /></span>
+              <span style={{ display: "block", color: "var(--ok)", margin: "4px 0 10px" }}><Icon n="check" size={56} /></span>
               <p>დასწრება დაფიქსირდა.</p>
-              {c && <Link className="btn" href={`/courses/${c}`}>კურსის გვერდი</Link>}
+              {c && <Link className="btn" href={`/courses/${c}`}>ტრენინგის გვერდი</Link>}
             </>
           ) : (
             <form action={checkin.bind(null, sid)}>

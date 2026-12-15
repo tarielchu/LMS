@@ -19,7 +19,7 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
   ]);
   if (!s || !code) notFound();
   const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://emofa-lms.netlify.app"}/sessions/${sid}/checkin?code=${code}`;
-  const svg = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: "#141f3dff", light: "#ffffffff" } });
+  const svg = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: "#1a1614ff", light: "#ffffffff" } });
   const here = new Set(att?.map((a) => a.user_id));
   return (
     <section className="band">
@@ -30,7 +30,7 @@ export default async function SessionScreen({ params }: { params: Promise<{ id: 
             <p className="muted" style={{ margin: 0 }}>{s.courses.title} · {tbilisi(s.starts_at)}</p>
             <h1>{s.title}</h1>
             <p>დაასკანერეთ და დაადასტურეთ დასწრება</p>
-            <div style={{ background: "#fff", borderRadius: 16, padding: 16, maxWidth: 360, margin: "0 auto" }} dangerouslySetInnerHTML={{ __html: svg }} />
+            <div style={{ background: "#fff", padding: 16, maxWidth: 360, margin: "0 auto" }} dangerouslySetInnerHTML={{ __html: svg }} />
             <p className="code" style={{ fontSize: 44, letterSpacing: 8, margin: "12px 0 0" }}>{code as string}</p>
             <p className="small muted">ან გახსენით {url.split("?")[0].replace(/^https?:\/\//, "")} და შეიყვანეთ კოდი</p>
           </div>

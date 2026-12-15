@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { completeLesson, submitQuiz, startExam } from "../../actions";
 import VideoPlayer from "./VideoPlayer";
 import Icon from "@/components/Icon";
+import { GAME } from "@/lib/format";
 
 type Lesson = { id: string; title: string; kind: string; body: string; video_url: string | null; pass_pct: number; quiz_role?: string | null };
 type Q = { id: string; prompt: string; options: string[] };
@@ -35,9 +36,9 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
   const report = (r: { error?: string; passed?: boolean; xp?: number; certificate?: string | null; score_pct?: number }) => {
     if (r.error) return setMsg({ text: r.error, bad: true });
     if (r.passed === false) return setMsg({ text: `შედეგი ${r.score_pct}%. გამსვლელი ზღვარია ${lesson.pass_pct}%. გადახედეთ მასალას და სცადეთ თავიდან.`, bad: true });
-    const parts = [r.score_pct != null ? `შედეგი ${r.score_pct}%` : "გაკვეთილი გავლილია", r.xp ? `+${r.xp} XP` : ""];
-    if (r.certificate) parts.push(`კურსი დასრულდა! სერტიფიკატი ${r.certificate}`);
-    setMsg({ text: parts.filter(Boolean).join(" · ") });
+    const parts = [r.score_pct != null ? `შედეგი ${r.score_pct}%` : "გაკვეთილი დასრულებულია", GAME && r.xp ? `+${r.xp} XP` : ""];
+    if (r.certificate) parts.push(`ტრენინგი დასრულებულია, სერტიფიკატის ნომერია ${r.certificate}`);
+    setMsg({ text: parts.filter(Boolean).join(". ") });
     router.refresh();
   };
 
@@ -47,8 +48,8 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     <div className="step">
       {prevHref && <Link className="btn ghost" href={prevHref}><Icon n="left" size={18} />წინა</Link>}
       {action}
-      {done && <span className="tag ok"><Icon n="check" size={15} />გავლილია</span>}
-      {on && !preview && <Link className={done || staff || (msg && !msg.bad) ? "btn push" : "btn ghost push"} href={nextHref}>{last ? "კურსის გვერდი" : "შემდეგი"}<Icon n="right" size={18} /></Link>}
+      {done && <span className="tag ok"><Icon n="check" size={15} />დასრულებულია</span>}
+      {on && !preview && <Link className={done || staff || (msg && !msg.bad) ? "btn push" : "btn ghost push"} href={nextHref}>{last ? "ტრენინგის გვერდი" : "შემდეგი გაკვეთილი"}<Icon n="right" size={18} /></Link>}
     </div>
   );
   const mark = (label: string) => !done && !preview && !staff && <button disabled={pending} onClick={finish}>{pending ? <span className="spin" aria-hidden /> : <Icon n="check" size={18} />}{label}</button>;
@@ -67,7 +68,7 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
         </div>}
         {lesson.body && <p style={{ whiteSpace: "pre-wrap", maxWidth: "70ch" }}>{lesson.body}</p>}
         {note}
-        {steps(mark("ვიდეო ვნახე"))}
+        {steps(mark("ვიდეოს დასრულება"))}
       </div>
     );
   }
@@ -75,9 +76,9 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
   if (lesson.kind === "reading") {
     return (
       <div>
-        <article className="pane read"><div>{lesson.body}</div></article>
+        <article className="work read"><div>{lesson.body}</div></article>
         {note}
-        {steps(mark("წავიკითხე"))}
+        {steps(mark("გაკვეთილის დასრულება"))}
       </div>
     );
   }
@@ -86,8 +87,8 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
     const testingUrl = process.env.NEXT_PUBLIC_TESTING_URL;
     return (
       <div>
-        <div className="pane">
-          <p>ოფიციალური გამოცდა ტესტირების პლატფორმაზე ტარდება. აიღეთ პირადი კოდი, გახსენით პლატფორმა და კოდი იქ ჩაწერეთ. შედეგი აქ თავისით დაბრუნდება.</p>
+        <div className="work">
+          <p style={{ marginTop: 0 }}>ოფიციალური გამოცდა ტესტირების პლატფორმაზე ტარდება. აიღეთ პირადი კოდი, გახსენით პლატფორმა და კოდი იქ ჩაწერეთ. შედეგი აქ თავისით დაბრუნდება.</p>
           {result && !done && <div className="notice">ბოლო შედეგი: <b>{result.pct}%</b>. {result.passed ? "" : "გამოცდა ჯერ ჩაბარებული არ არის, ან ღია პასუხები ჯერ არ შეფასებულა."}</div>}
           {done ? <div className="notice ok">გამოცდა ჩაბარებულია{result ? `: ${result.pct}%` : ""}.</div> : staff ? null : code ? (
             <div className="notice" role="status">
@@ -113,9 +114,9 @@ export default function LessonView({ lesson, questions, done, nextHref, prevHref
   const left = answers.filter((a) => a < 0).length, over = done || staff || !!(msg && !msg.bad);
   return (
     <div>
-      <div className="pane">
-        <p className="muted small">
-          {lesson.quiz_role === "pre" ? "საწყისი ტესტი ზომავს, რა იცით კურსის დაწყებამდე. შედეგი გავლაზე არ მოქმედებს, უპასუხეთ ისე, როგორც იცით."
+      <div className="work">
+        <p className="muted small" style={{ margin: 0 }}>
+          {lesson.quiz_role === "pre" ? "საწყისი ტესტი ზომავს, რა იცით ტრენინგის დაწყებამდე. შედეგი დასრულებაზე არ მოქმედებს, უპასუხეთ ისე, როგორც იცით."
             : `${questions.length} კითხვა. გამსვლელი ზღვარი ${lesson.pass_pct}%.`}
         </p>
         {questions.map((q, k) => (

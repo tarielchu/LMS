@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ACADEMY, type Academy, type Online } from "@/components/Cards";
+import { ACADEMY, type Academy, type Online } from "@/components/Register";
 
-export type OnlineRow = { id: string; title: string; hours: number; level: string; cover_color: string; categories: { name: string } | null; lessons: { id: string }[] };
-export const ONLINE = "id, title, hours, level, cover_color, categories(name), lessons(id)";
+export type OnlineRow = { id: string; title: string; hours: number; level: string; categories: { name: string } | null; lessons: { id: string }[] };
+export const ONLINE = "id, title, hours, level, categories(name), lessons(id)";
 
 // the trainer's name: a learner may not read other people's profiles, so the database gives the names alone
 export async function trainerNames(db: SupabaseClient) {
@@ -40,8 +40,21 @@ export async function featured(db: SupabaseClient, limit: number): Promise<{ soo
   const have = new Set(soon.map((c) => c.erp_id));
   return { soon: false, items: [...soon, ...(data ?? []).filter((c) => !have.has(c.erp_id))].slice(0, limit) };
 }
-// the catalogue's directions with how many trainings each has
-export async function directions(db: SupabaseClient) {
-  const { data } = await db.rpc("lms_catalog_directions").returns<{ direction: string; n: number }[]>();
-  return Array.isArray(data) ? data : [];
+// The register: every training that may be shown, open registration first, then the one that starts soonest, then the longest.
+// A few hundred short rows at most, so they are put in order here: the database would sort the open ones by their addresses.
+export async function register(db: SupabaseClient, f: { q?: string; dir?: string; open?: boolean } = {}) {
+  let ask = db.from("erp_course").select(ACADEMY).eq("shown", true);
+  if (f.q) ask = ask.ilike("search", `%${f.q.replace(/[%_\\]/g, "\\$&").toLowerCase()}%`);
+  if (f.dir) ask = ask.eq("direction", f.dir);
+  if (f.open) ask = ask.not("register_url", "is", null);
+  const { data } = await ask.limit(1000).returns<Academy[]>();
+  const far = "9999";
+  return (data ?? []).sort((a, b) =>
+    Number(!!b.register_url) - Number(!!a.register_url) || (a.next_start ?? far).localeCompare(b.next_start ?? far) || b.hours - a.hours || a.title.localeCompare(b.title, "ka"));
+}
+// the directions of those trainings, with the hours of each
+export function byDirection(items: Academy[]) {
+  const m = new Map<string, { direction: string; n: number; hours: number }>();
+  items.forEach((c) => { const d = m.get(c.direction) ?? { direction: c.direction, n: 0, hours: 0 }; d.n++; d.hours += Number(c.hours) || 0; m.set(c.direction, d); });
+  return [...m.values()].sort((a, b) => Number(!a.direction) - Number(!b.direction) || b.hours - a.hours);
 }

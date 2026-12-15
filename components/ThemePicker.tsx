@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-export const ACCENTS = [
-  ["blue", "აკადემია", "#0c69b7", "#6fb6f2"],
-  ["teal", "ფირუზი", "#0b7a6b", "#f5b53d"],
-  ["violet", "იისფერი", "#6b4fd8", "#f07ab8"],
-  ["green", "მწვანე", "#2e7d32", "#ff9b78"],
-  ["rose", "ვარდისფერი", "#c2185b", "#f5b53d"],
-  ["slate", "ნაცრისფერი", "#475569", "#5fc3f5"],
-  ["amber", "ქარვისფერი", "#a84c08", "#4cc9b5"],
+// The register keeps one ink; a person may choose the paper it is written on.
+const PAPERS = [
+  ["salmon", "ვარდისფერი", "#f3dccf"],
+  ["cream", "კრემისფერი", "#efe4c9"],
+  ["grey", "ნაცრისფერი", "#dcdfdd"],
+  ["white", "თეთრი", "#efeeeb"],
 ] as const;
 const MODES = [
   ["light", "ღია"],
@@ -18,49 +16,37 @@ const MODES = [
 ] as const;
 
 // Runs before paint (inlined in <head>) so the saved theme never flashes.
-export const themeInit = `try{var d=document.documentElement,t=localStorage.getItem("theme"),a=localStorage.getItem("accent");if(t&&t!=="system")d.dataset.theme=t;if(a&&a!=="blue")d.dataset.accent=a}catch(e){}`;
+export const themeInit = `try{var d=document.documentElement,t=localStorage.getItem("theme"),p=localStorage.getItem("paper");if(t&&t!=="system")d.dataset.theme=t;if(p&&p!=="salmon")d.dataset.paper=p}catch(e){}`;
 
 export default function ThemePicker() {
   const [mode, setMode] = useState("system");
-  const [accent, setAccent] = useState("blue");
+  const [paper, setPaper] = useState("salmon");
   useEffect(() => {
     setMode(localStorage.getItem("theme") ?? "system");
-    setAccent(localStorage.getItem("accent") ?? "blue");
+    setPaper(localStorage.getItem("paper") ?? "salmon");
   }, []);
-  const applyMode = (m: string) => {
-    setMode(m);
-    localStorage.setItem("theme", m);
-    if (m === "system") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = m;
-  };
-  const applyAccent = (a: string) => {
-    setAccent(a);
-    localStorage.setItem("accent", a);
-    if (a === "blue") delete document.documentElement.dataset.accent;
-    else document.documentElement.dataset.accent = a;
+  const apply = (key: "theme" | "paper", v: string, plain: string) => {
+    localStorage.setItem(key, v);
+    if (v === plain) delete document.documentElement.dataset[key];
+    else document.documentElement.dataset[key] = v;
   };
   return (
     <details className="hd-menu">
-      <summary className="icon-btn" aria-label="ფერები და თემა" title="ფერები და თემა">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-          <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z" />
-          <circle cx="7.5" cy="11" r="1.3" fill="currentColor" /><circle cx="10.5" cy="7" r="1.3" fill="currentColor" /><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor" />
-        </svg>
+      <summary className="icon-btn" aria-label="ქაღალდი და რეჟიმი" title="ქაღალდი და რეჟიმი">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden><rect x="1" y="1" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="11" y="1" width="10" height="20" fill="currentColor" /></svg>
       </summary>
-      <div className="pop" style={{ width: 260 }}>
+      <div className="pop" style={{ width: 276 }}>
         <b className="small">რეჟიმი</b>
         <div className="seg" style={{ marginTop: 8 }}>
           {MODES.map(([k, label]) => (
-            <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => applyMode(k)}>{label}</button>
+            <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => { setMode(k); apply("theme", k, "system"); }}>{label}</button>
           ))}
         </div>
-        <b className="small" style={{ display: "block", marginTop: 14 }}>ფერი</b>
+        <b className="small" style={{ display: "block", marginTop: 16 }}>ქაღალდი ღია რეჟიმში</b>
         <div className="sw">
-          {ACCENTS.map(([k, label, c1, c2]) => (
-            <button key={k} type="button" title={label} aria-label={label} aria-pressed={accent === k}
-              className={accent === k ? "on" : ""} style={{ background: c1 }} onClick={() => applyAccent(k)}>
-              <i style={{ background: c2 }} />
-            </button>
+          {PAPERS.map(([k, label, c]) => (
+            <button key={k} type="button" title={label} aria-label={label} aria-pressed={paper === k} className={paper === k ? "on" : ""} style={{ background: c }}
+              onClick={() => { setPaper(k); apply("paper", k, "salmon"); }} />
           ))}
         </div>
       </div>

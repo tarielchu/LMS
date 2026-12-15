@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
-import { Empty } from "@/components/Cards";
+import { redirect } from "next/navigation";
+import { GAME } from "@/lib/format";
+import { Empty } from "@/components/Register";
 
 export const metadata: Metadata = { title: "რეიტინგი" };
 type Row = { id: string; full_name: string; xp: number };
 
 export default async function Leaderboard({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  if (!GAME) redirect("/");
   const { t = "week" } = await searchParams;
   const { supabase, user, profile } = await getMe();
   const rows = user
@@ -16,7 +19,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
   const myRank = rows ? rows.findIndex((r) => r.id === user?.id) : -1;
   return (
     <section className="band">
-      <div className="wrap narrow">
+      <div className="wrap" style={{ maxWidth: 880 }}>
         <h1 style={{ margin: 0 }}>რეიტინგი</h1>
         {!user ? (
           <div style={{ marginTop: 20 }}><Empty title="რეიტინგს შესვლის შემდეგ ნახავთ"><Link className="btn" href="/login?next=/leaderboard">შესვლა</Link></Empty></div>

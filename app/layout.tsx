@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
-import { level } from "@/lib/format";
+import { GAME, level } from "@/lib/format";
 import Nav, { TabBar, type NavItem } from "@/components/Nav";
 import Icon from "@/components/Icon";
 import ThemePicker, { themeInit } from "@/components/ThemePicker";
@@ -14,25 +14,26 @@ export const metadata: Metadata = {
   description: "ფინანსთა სამინისტროს აკადემიის ონლაინ სწავლების პლატფორმა",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Emofa LMS", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Emofa LMS", statusBarStyle: "default" },
 };
 
-export const viewport = { themeColor: "#131e3f", width: "device-width", initialScale: 1 };
+export const viewport = { themeColor: "#f3dccf", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await getMe();
   const isTrainer = profile?.role === "trainer" || profile?.role === "admin";
   const links: NavItem[] = [
-    ...(profile ? [["/", "მთავარი", "home"] as NavItem] : []),
+    ...(profile ? [["/", "ჩემი ჩანაწერი", "home"] as NavItem] : []),
     ["/catalog", "კატალოგი", "compass"],
     ["/calendar", "კალენდარი", "calendar"],
     ["/library", "ბიბლიოთეკა", "library"],
-    ["/leaderboard", "რეიტინგი", "rank"],
+    ...(GAME ? [["/leaderboard", "რეიტინგი", "rank"] as NavItem] : []),
+    ...(profile ? [] : [["/verify", "სერტიფიკატის შემოწმება", "cert"] as NavItem]),
     ...(isTrainer ? [["/trainer", "ტრენერი", "teach"] as NavItem] : []),
     ...(profile?.role === "admin" ? [["/admin", "ადმინი", "gear"] as NavItem] : []),
   ];
   const tabs: NavItem[] = [
-    ["/", "მთავარი", "home"],
+    ["/", profile ? "ჩანაწერი" : "მთავარი", "home"],
     ["/catalog", "კატალოგი", "compass"],
     ["/calendar", "კალენდარი", "calendar"],
     ["/library", "ბიბლიოთეკა", "library"],
@@ -45,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wdth,wght@62.5..100,100..900&family=Noto+Sans:wdth,wght@62.5..100,100..900&family=Noto+Sans+Mono:wght@400..700&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -54,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap">
             <Link href="/" className="logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/emblem.png" width={38} height={38} alt="" />
+              <span><img src="/emblem.png" width={42} height={42} alt="" /></span>
               <span><b>Emofa LMS</b><small>ფინანსთა სამინისტროს აკადემია</small></span>
             </Link>
             <Nav links={links} />
@@ -62,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <ThemePicker />
               {profile ? (
                 <>
-                  <span className="xp">დონე {level(profile.xp)} · {profile.xp} XP</span>
+                  {GAME && <span className="small muted">დონე {level(profile.xp)} · {profile.xp} XP</span>}
                   <details className="hd-menu">
                     <summary className="av" title={profile.full_name} aria-label="ანგარიში">
                       {(profile.full_name || "?").slice(0, 1)}
@@ -74,7 +75,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       </div>
                       <hr />
                       <Link href="/profile"><Icon n="user" />ჩემი პროფილი</Link>
-                      <Link href="/leaderboard"><Icon n="rank" />რეიტინგი</Link>
+                      <Link href="/record"><Icon n="file" />ამონაწერი</Link>
+                      {GAME && <Link href="/leaderboard"><Icon n="rank" />რეიტინგი</Link>}
                       {isTrainer && <Link href="/trainer"><Icon n="teach" />ტრენერის სივრცე</Link>}
                       {profile.role === "admin" && <Link href="/admin"><Icon n="gear" />ადმინისტრირება</Link>}
                       <hr />
@@ -83,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </details>
                 </>
               ) : (
-                <Link href="/login" className="btn light sm">შესვლა</Link>
+                <Link href="/login" className="btn ghost">შესვლა</Link>
               )}
             </div>
           </div>
@@ -95,7 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span>© {new Date().getFullYear()} ფინანსთა სამინისტროს აკადემია</span>
             <nav aria-label="ქვედა მენიუ">
               <Link href="/catalog">კატალოგი</Link>
-              <Link href="/leaderboard">რეიტინგი</Link>
+              <Link href="/verify">სერტიფიკატის შემოწმება</Link>
               <a href="https://emofa.ge">ERP</a>
             </nav>
           </div>

@@ -296,7 +296,7 @@ export default async function EditCourse({ params, searchParams }: {
               <h2>შეხვედრები და ლექციები</h2>
               <p className="small muted">აუდიტორიაში ან ონლაინ. მსმენელები ხედავენ კალენდარში. დასწრება QR კოდით ფიქსირდება.</p>
               {sessions?.map((x) => (
-                <div key={x.id} className="evt">
+                <div key={x.id} className="evt act">
                   <div className="date"><b>{fmtDay(x.starts_at).split(" ")[0]}</b><span>{fmtDay(x.starts_at).split(" ")[1]}</span></div>
                   <div className="grow"><b>{x.title}</b><div className="small muted">{tbilisi(x.starts_at)} · {x.duration_min} წთ{x.location && ` · ${x.location}`} · დაესწრო {x.session_attendance.length}</div></div>
                   <Link className="btn sm" href={`/trainer/courses/${id}/sessions/${x.id}`}>QR და დასწრება</Link>
@@ -381,7 +381,7 @@ export default async function EditCourse({ params, searchParams }: {
                 <select id="level" name="level" defaultValue={course.level}><option>დამწყები</option><option>საშუალო</option><option>მოწინავე</option></select>
               </div>
               <div style={{ flex: 1 }}><label htmlFor="hours">საათები</label><input id="hours" name="hours" type="number" min={1} defaultValue={course.hours} /></div>
-              <div style={{ width: 90 }}><label htmlFor="cover_color">ფერი</label><input id="cover_color" name="cover_color" type="color" defaultValue={course.cover_color} style={{ padding: 4 }} /></div>
+              <input type="hidden" name="cover_color" value={course.cover_color} />
             </div>
             <SubmitButton style={{ marginTop: 16 }}>შენახვა</SubmitButton>
             <h3 style={{ marginTop: 28 }}>ჩარიცხვის ბმული და QR</h3>
