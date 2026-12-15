@@ -66,7 +66,7 @@ export default async function Home({ db, me, show }: { db: SupabaseClient; me: {
   const rows = all.filter((r) => (show === "meet" ? r.time : show === "due" ? !r.time : true)).slice(0, 12);
   const weakTopics = ((weak.data ?? []) as Weak[]).filter((w) => w.wrong > 0).slice(0, 5);
   const recs = ((rec.data ?? []) as Rec[]).slice(0, 4);
-  const qr = new Map(await Promise.all(confirmed.slice(0, 12).map(async (e) => [e.code, await QRCode.toString(`${site}/verify/${e.code}`, { type: "svg", margin: 0, color: { dark: "#1a1614ff", light: "#fbf1eaff" } })] as const)));
+  const qr = new Map(await Promise.all(confirmed.slice(0, 12).map(async (e) => [e.code, await QRCode.toString(`${site}/verify/${e.code}`, { type: "svg", margin: 0, color: { dark: "#1a1614ff", light: "#ffffff00" } })] as const)));
   const name = me.full_name.trim().split(" ")[0];
 
   let no = 0;
@@ -102,7 +102,7 @@ export default async function Home({ db, me, show }: { db: SupabaseClient; me: {
               <div className="sum-row">
                 <span><b style={{ display: "block" }}>დადასტურებული</b><span className="small muted">{confirmed.length} სერტიფიკატი</span></span>
                 <Tally n={sumHours(confirmed)} size="l" tone="ok" />
-                <b style={{ color: "var(--ok)" }}><span className="mono">{sumHours(confirmed)}</span> სთ</b>
+                <b style={{ color: "var(--acc)" }}><span className="mono">{sumHours(confirmed)}</span> სთ</b>
             </div>
               <div className="sum-row last">
                 <span><b style={{ display: "block" }}>მიმდინარე</b><span className="small muted">{active.length} ტრენინგი</span></span>
@@ -202,10 +202,10 @@ export default async function Home({ db, me, show }: { db: SupabaseClient; me: {
                 {done.map((e) => (
                   <div key={e.id}>
                     <span><Link className="t" href={`/courses/${e.id}`} style={{ textDecoration: "none" }}>{e.title}</Link><span className="small muted">{[e.source === "erp" ? "აკადემიის ტრენინგი" : e.topic, fmtDate(e.date)].filter(Boolean).join(", ")}</span></span>
-                    <span className="hrs" style={{ color: e.code ? "var(--ok)" : undefined }}>{e.hours > 0 && <><b className="mono">{e.hours}</b><Tally n={e.hours} tone={e.code ? "ok" : "wait"} /></>}</span>
+                    <span className="hrs" style={{ color: e.code ? "var(--acc)" : undefined }}>{e.hours > 0 && <><b className="mono">{e.hours}</b><Tally n={e.hours} tone={e.code ? "ok" : "wait"} /></>}</span>
                     {e.code ? (
                       <span className="row" style={{ gap: 16, flexWrap: "nowrap" }}>
-                        {qr.has(e.code) && <span aria-hidden style={{ width: 64, height: 64, padding: 4, background: "#fbf1ea", flex: "none" }} dangerouslySetInnerHTML={{ __html: qr.get(e.code)! }} />}
+                        {qr.has(e.code) && <span aria-hidden style={{ width: 64, height: 64, padding: 4, background: "var(--on)", flex: "none" }} dangerouslySetInnerHTML={{ __html: qr.get(e.code)! }} />}
                         <span style={{ lineHeight: 1.35 }}><span className="tiny muted" style={{ display: "block" }}>სერტიფიკატი</span><b className="mono">{e.code}</b></span>
                       </span>
                     ) : <span className="small muted">{e.source === "erp" ? "სერტიფიკატს აკადემია გასცემს" : "სერტიფიკატი ჯერ არ არის"}</span>}
@@ -214,7 +214,7 @@ export default async function Home({ db, me, show }: { db: SupabaseClient; me: {
                 ))}
               </div>
               <div className="total">
-                <span>ჩანაწერში დადასტურებულია სულ <b style={{ color: "var(--ok)" }}><span className="mono">{sumHours(confirmed)}</span> საათი</b>, <span className="mono">{confirmed.length}</span> დოკუმენტით.</span>
+                <span>ჩანაწერში დადასტურებულია სულ <b style={{ color: "var(--acc)" }}><span className="mono">{sumHours(confirmed)}</span> საათი</b>, <span className="mono">{confirmed.length}</span> დოკუმენტით.</span>
                 {confirmed.length > 0 && <Link className="btn ghost" href="/record">ამონაწერი, PDF</Link>}
               </div>
             </>

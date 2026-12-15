@@ -4,7 +4,8 @@ import { getMe } from "@/lib/supabase/server";
 import { GAME, level } from "@/lib/format";
 import Nav, { TabBar, type NavItem } from "@/components/Nav";
 import Icon from "@/components/Icon";
-import ThemePicker, { themeInit } from "@/components/ThemePicker";
+import LookMenu from "@/components/Look";
+import { lookInit } from "@/lib/look";
 import PwaRegister from "@/components/PwaRegister";
 import { signOut } from "./login/actions";
 import "./globals.css";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport = { themeColor: "#f3dccf", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { profile } = await getMe();
+  const { user, profile } = await getMe();
   const isTrainer = profile?.role === "trainer" || profile?.role === "admin";
   const links: NavItem[] = [
     ...(profile ? [["/", "ჩემი ჩანაწერი", "home"] as NavItem] : []),
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ka" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script dangerouslySetInnerHTML={{ __html: lookInit }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
@@ -60,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <Nav links={links} />
             <div className="hd-side">
-              <ThemePicker />
+              <LookMenu me={profile?.id ?? null} saved={user?.user_metadata?.look ?? null} />
               {profile ? (
                 <>
                   {GAME && <span className="small muted">დონე {level(profile.xp)} · {profile.xp} XP</span>}

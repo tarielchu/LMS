@@ -30,7 +30,7 @@ export default async function CertCheck({ title: Title = "h2", empty = false }: 
             <b className="mono" style={{ display: "block", fontSize: 22, lineHeight: 1.3, margin: "2px 0 10px" }}>EMF-0A1B2C3D</b>
             <span style={{ display: "block", fontWeight: 600 }}>სახელი და გვარი</span>
             <span className="small" style={{ display: "block", marginBottom: 14 }}>ტრენინგის დასახელება</span>
-            <span className="row" style={{ gap: 14, color: "#00573d" }}><Tally n={8} size="m" /><b><span className="mono">8</span> სთ</b><span style={{ fontWeight: 600 }}>დადასტურებულია</span></span>
+            <span className="row yes" style={{ gap: 14 }}><Tally n={8} size="m" /><b><span className="mono">8</span> სთ</b><span style={{ fontWeight: 600 }}>დადასტურებულია</span></span>
           </div>
         </div>
       </div>
